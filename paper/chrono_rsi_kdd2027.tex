@@ -1,0 +1,102 @@
+% Official ACM SIGKDD 2027 Research Track Submission (acmart sigconf)
+\documentclass[sigconf,anonymous,review]{acmart}
+
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,bm}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{enumitem}
+
+% Harmonized pastel table colors (reference editorial palette)
+\definecolor{bestbg}{HTML}{ECE2F0}    % Soft lavender: best result
+\definecolor{secondbg}{HTML}{DDF0F5}  % Soft powder-blue: second-best result
+\definecolor{ourrow}{HTML}{EDF4FC}    % Soft ice-blue: CHRONO-RSI highlight
+\definecolor{secbg}{HTML}{F2F4F7}     % Soft cool gray: section sub-banner
+\definecolor{alertbg}{HTML}{FDECE9}   % Soft rose: FDR breach or PIT leakage
+\definecolor{safebg}{HTML}{E6F5F1}    % Soft mint: zero false discoveries / 100% PIT safe
+
+\newcommand{\best}[1]{\cellcolor{bestbg}\textbf{#1}}
+\newcommand{\second}[1]{\cellcolor{secondbg}\underline{#1}}
+\newcommand{\safecell}[1]{\cellcolor{safebg}\textbf{#1}}
+\newcommand{\alertcell}[1]{\cellcolor{alertbg}#1}
+\setlength{\fboxsep}{1.4pt}
+
+\newtheorem{assumption}{Assumption}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+
+\emergencystretch=1.5em
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{Bib\TeX}}}
+
+\setcopyright{acmlicensed}
+\copyrightyear{2027}
+\acmYear{2027}
+\acmConference[KDD '27]{33rd ACM SIGKDD Conference on Knowledge Discovery and Data Mining}{August 1--5, 2027}{San Jose, CA, USA}
+
+% Compact float spacing (strictly preserving ACM sigconf margins and fonts)
+\setlength{\textfloatsep}{4.5pt plus 1.0pt minus 1.0pt}
+\setlength{\dbltextfloatsep}{5.0pt plus 1.0pt minus 1.0pt}
+\setlength{\floatsep}{4.0pt plus 1.0pt minus 1.0pt}
+\setlength{\dblfloatsep}{4.5pt plus 1.0pt minus 1.0pt}
+\setlength{\abovecaptionskip}{2.0pt}
+\setlength{\belowcaptionskip}{0.5pt}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.80}
+\renewcommand{\dblfloatpagefraction}{0.80}
+
+\begin{document}
+
+\title[CHRONO-RSI: Martingale-Gated Relational Feature Discovery]{CHRONO-RSI: Martingale-Gated Recursive Self-Improvement for Leakage-Free Relational Feature Discovery under Temporal Drift}
+
+\author{Anonymous Author(s)}
+\affiliation{%
+  \institution{Submitted to KDD 2027 Research Track}
+  \country{}
+}
+
+\begin{abstract}
+\input{abstract_text}
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+<concept>
+<concept_id>10002951.10003227.10003351</concept_id>
+<concept_desc>Information systems~Data mining</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+<concept>
+<concept_id>10010147.10010257.10010321.10010336</concept_id>
+<concept_desc>Computing methodologies~Feature selection</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Information systems~Data mining}
+\ccsdesc[500]{Computing methodologies~Feature selection}
+
+\keywords{Automated Feature Engineering, Relational Databases, Conditional Randomization, Calibrated e-BH, Online False Discovery Rate, Temporal Drift}
+
+\maketitle
+
+\input{body}
+
+\clearpage
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\vspace{6pt}
+\appendix
+\input{appendix}
+
+\end{document}

@@ -1,0 +1,36 @@
+\begin{table*}[t]
+\centering
+\caption{Complete specification of all 16 RelBench v1/v2 tasks spanning 6 industries and 80.6M+ rows, with exact $\mathcal{F}_0$-measurable entity-cohort counts and pre-registered budgets $(C, R_{\mathrm{eff}}, M_{\max})$.}
+\label{tab:app_datasets}
+\setlength{\tabcolsep}{3.3pt}
+\renewcommand{\arraystretch}{1.03}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllcrrrrrrrr}
+\toprule
+\rowcolor{secbg} Database & Industry & Task & Type (Metric) & Tables & DB Rows & Dev Rows & $N_{\mathrm{ent}}$ & $|\mathcal{E}_0|$ & Avg $|\mathcal{E}_r|$ & $C$ & $R_{\mathrm{eff}}$ & $M_{\max}$ \\
+\midrule
+\rowcolor{ourrow}\texttt{rel-f1} & Sports & \texttt{driver-dnf} & Binary (AUC$\uparrow$) & 9 & 97.6K & 11,977 & 800 & 202 & 100 & 4 & 6 & 24 \\
+\rowcolor{ourrow}\texttt{rel-f1} & Sports & \texttt{driver-top3} & Binary (AUC$\uparrow$) & 9 & 97.6K & 1,941 & 113 & 22 & 46 & 2 & 2 & 10 \\
+\rowcolor{ourrow}\texttt{rel-f1} & Sports & \texttt{driver-position} & Regr.\ (MAE$\downarrow$) & 9 & 97.6K & 7,952 & 795 & 201 & 99 & 3 & 6 & 18 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\texttt{rel-event} & Social & \texttt{user-repeat} & Binary (AUC$\uparrow$) & 5 & 44.8M & 3,195 & 1,187 & 295 & 149 & 2 & 6 & 12 \\
+\texttt{rel-event} & Social & \texttt{user-ignore} & Binary (AUC$\uparrow$) & 5 & 44.8M & 21,252 & 9,124 & 2,299 & 1,138 & 6 & 6 & 36 \\
+\texttt{rel-event} & Social & \texttt{user-attendance} & Regr.\ (MAE$\downarrow$) & 5 & 44.8M & 21,252 & 9,124 & 2,299 & 1,138 & 6 & 6 & 36 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\texttt{rel-trial} & Clinical & \texttt{study-outcome} & Binary (AUC$\uparrow$) & 15 & 5.85M & 12,954 & 12,954 & 3,241 & 1,619 & 4 & 6 & 24 \\
+\texttt{rel-trial} & Clinical & \texttt{study-adverse} & Regr.\ (MAE$\downarrow$) & 15 & 5.85M & 46,931 & 46,931 & 11,687 & 5,874 & 6 & 6 & 36 \\
+\texttt{rel-trial} & Clinical & \texttt{site-success} & Regr.\ (MAE$\downarrow$) & 15 & 5.85M & 69,740 & 56,281 & 14,095 & 7,031 & 6 & 6 & 36 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\texttt{rel-hm} & E-Comm & \texttt{user-churn} & Binary (AUC$\uparrow$) & 3 & 16.9M & 126,556 & 117,521 & 29,123 & 14,733 & 6 & 6 & 36 \\
+\texttt{rel-hm} & E-Comm & \texttt{item-sales} & Regr.\ (MAE$\downarrow$) & 3 & 16.9M & 155,542 & 105,542 & 26,651 & 13,148 & 6 & 6 & 36 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\texttt{rel-arxiv} & Academic & \texttt{paper-citation} & Binary (AUC$\uparrow$) & 6 & 2.73M & 205,845 & 155,845 & 39,238 & 19,434 & 6 & 6 & 36 \\
+\texttt{rel-arxiv} & Academic & \texttt{author-publication} & Regr.\ (MAE$\downarrow$) & 6 & 2.73M & 89,015 & 64,189 & 16,246 & 7,990 & 6 & 6 & 36 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\texttt{rel-stack} & Q\&A & \texttt{user-engagement} & Binary (AUC$\uparrow$) & 7 & 5.40M & 135,838 & 85,838 & 21,766 & 10,679 & 6 & 6 & 36 \\
+\texttt{rel-stack} & Q\&A & \texttt{user-badge} & Binary (AUC$\uparrow$) & 7 & 5.40M & 297,398 & 247,398 & 62,161 & 30,873 & 6 & 6 & 36 \\
+\texttt{rel-stack} & Q\&A & \texttt{post-votes} & Regr.\ (MAE$\downarrow$) & 7 & 5.40M & 206,230 & 156,230 & 39,123 & 19,518 & 6 & 6 & 36 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

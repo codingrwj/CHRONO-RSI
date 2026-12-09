@@ -1,0 +1,62 @@
+\begin{table*}[t]
+\centering
+\begin{minipage}[t]{0.485\textwidth}
+\centering
+\caption{Cross-backbone transferability across four model families (3 downstream seeds each; All-16 per-family, All-16 Mean-4, and Warehouse-13 Mean-4; unified v10 CPU CatBoost).}
+\label{tab:cross_backbone_v7}
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.03}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Method & Feats & LGB & Cat & XGB & MLP & All-16 & WH-13$\uparrow$ \\
+\midrule
+1-Hop AutoAgg & 16.7 & +25.84 & +27.27 & +24.52 & \second{+27.34} & \second{+26.24} & +23.63 \\
+DFS-2Hop & 42.8 & \second{+27.27} & \best{+29.80} & \second{+25.62} & \best{+29.29} & \best{+28.00} & +26.79 \\
+DFS-Gated (v10) & 3.6 & +22.18 & +22.40 & +21.94 & +18.99 & +21.38 & +25.42 \\
+FreeForm-SQL* & 8.4 & +32.34 & +32.51 & +31.76 & +31.10 & +31.93 & +26.05 \\
+CAAFE-Greedy & 9.6 & +37.13 & +36.51 & +36.65 & +33.75 & +36.01 & +30.58 \\
+Random-DSL & 3.2 & +19.64 & +20.44 & +19.15 & +15.99 & +18.80 & +21.80 \\
+Valid-Rand-Bonf & 2.8 & \best{+27.78} & \second{+27.85} & \best{+27.32} & +21.39 & +26.09 & +25.34 \\
+CRSI-NoMDL & 3.3 & +25.35 & +25.09 & +24.14 & +19.45 & +23.51 & +26.33 \\
+\midrule
+\rowcolor{ourrow}CHRONO-RSI-Bet & 2.5 & +23.87 & +23.44 & +23.35 & +18.25 & +22.23 & \best{+27.36} \\
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Cold)} & 3.5 & +24.49 & +24.57 & +24.17 & +19.04 & +23.07 & +27.10 \\
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Meta)} & 3.9 & +24.10 & +24.31 & +23.93 & +18.84 & +22.80 & \second{+27.31} \\
+\bottomrule
+\end{tabular}%
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.495\textwidth}
+\centering
+\caption{Unified v10 multi-LLM generality (5 models, 3 families; 4 warehouse industries) and full end-to-end 3-seed search stability (re-hashing cohorts + LLM + gating, seeds 42--44).}
+\label{tab:multillm_seeds}
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.01}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+\rowcolor{secbg}\multicolumn{6}{l}{\textbf{(a) Unified v10 Multi-LLM Generality (4 Warehouse Tasks, AUC$\uparrow$)}} \\
+LLM Backbone & \texttt{ignore} & \texttt{churn} & \texttt{cite} & \texttt{engage} & Mean$\uparrow$ \\
+\midrule
+Raw Entity (0 LLM) & 0.6309 & 0.5481 & 0.5258 & 0.6151 & 0.5800 \\
+Qwen3.7-Flash & 0.8379 & 0.6805 & 0.8036 & 0.8511 & 0.7933 \\
+\rowcolor{ourrow}Qwen3.7-Plus (Def.) & 0.8865 & \second{0.6860} & 0.8019 & 0.8898 & 0.8160 \\
+Qwen3.8-Max & \second{0.8869} & 0.6701 & 0.8000 & 0.8934 & 0.8126 \\
+DeepSeek-V4-Pro & \best{0.8895} & 0.6717 & \best{0.8234} & \second{0.8939} & \best{0.8196} \\
+GLM-5.4 & 0.8656 & \best{0.6869} & \second{0.8212} & \best{0.8941} & \second{0.8169} \\
+\midrule
+\rowcolor{secbg}\multicolumn{6}{l}{\textbf{(b) True Full-Search 3-Seed Stability (v10 Default, Seeds 42 / 43 / 44)}} \\
+Task (Metric) & Seed 42 & Seed 43 & Seed 44 & Raw & Mean$\pm$Std \\
+\midrule
+\texttt{user-ignore} (AUC) & 0.8865 & 0.8790 & 0.8290 & 0.6309 & \safecell{0.8648$\pm$0.0255} \\
+\texttt{user-churn} (AUC) & 0.6860 & 0.6926 & 0.6768 & 0.5481 & \safecell{0.6852$\pm$0.0065} \\
+\texttt{paper-citation} (AUC) & 0.8019 & 0.7993 & 0.8044 & 0.5258 & \safecell{0.8019$\pm$0.0021} \\
+\texttt{user-engagement} (AUC) & 0.8898 & 0.8895 & 0.8933 & 0.6151 & \safecell{0.8908$\pm$0.0017} \\
+\texttt{item-sales} (MAE) & 0.0361 & 0.0370 & 0.0359 & 0.0759 & \safecell{0.0363$\pm$0.0005} \\
+\texttt{study-adverse} (MAE) & 42.2997 & 42.6593 & 43.4311 & 44.1545 & \safecell{42.7967$\pm$0.4720} \\
+\bottomrule
+\end{tabular}%
+}
+\end{minipage}
+\end{table*}

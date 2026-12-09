@@ -1,0 +1,33 @@
+\begin{table*}[t]
+\centering
+\caption{Leave-One-Database-Out (LODO) cross-database transfer across all 16 tasks (unified v10; budget-matched Round 0.5 + 5 LLM rounds). \texttt{Fixed-Heuristic} tests 5 static motifs; \texttt{Freq-Reuse} ranks learned templates by survival frequency; \texttt{Anti-Unified} applies strict semantic role matching.}
+\label{tab:meta_lodo_v7}
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.00}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrr>{\columncolor{ourrow}}rr}
+\toprule
+Domain & Task (Metric) & Raw & Cold (0 Trans.) & Fixed-Heur.\ (R0.5/Fin) & Anti-Unified (R0.5/Fin) & \textbf{Freq-Reuse} (R0.5/Fin) & Adm.\ (Cold/Freq) \\
+\midrule
+Sports & \texttt{driver-dnf} (AUC) & 0.5438 & 0.5438 & +0.0\% / 0.5438 & +0.0\% / 0.5438 & +0.0\% / \textbf{0.5438} & 0 / 0 \\
+Sports & \texttt{driver-top3} (AUC) & 0.5320 & 0.5320 & +0.0\% / 0.5320 & +0.0\% / 0.5320 & +0.0\% / \textbf{0.5320} & 0 / 0 \\
+Sports & \texttt{driver-position} (MAE) & 4.1527 & 3.5188 & +0.0\% / 4.1527 & +0.0\% / 3.4286 & +0.0\% / \textbf{3.7541} & 1 / 2 \\
+Social & \texttt{user-repeat} (AUC) & 0.6737 & 0.6737 & +0.0\% / 0.6737 & +0.0\% / 0.6737 & +0.0\% / \textbf{0.6737} & 0 / 0 \\
+Social & \texttt{user-ignore} (AUC) & 0.6309 & 0.8865 & +0.0\% / 0.8884 & +0.0\% / 0.8832 & +67.2\% / \textbf{0.8790} & 2 / 2 \\
+Social & \texttt{user-attendance} (MAE) & 0.2636 & 0.2614 & +0.0\% / 0.2613 & +0.0\% / 0.2616 & +0.0\% / \textbf{0.2613} & 2 / 3 \\
+Clinical & \texttt{study-outcome} (AUC) & 0.7084 & 0.7084 & +0.0\% / 0.7084 & +0.0\% / 0.7084 & +0.0\% / \textbf{0.7084} & 0 / 0 \\
+Clinical & \texttt{study-adverse} (MAE) & 44.1545 & 42.2997 & +0.0\% / 42.6593 & +0.0\% / 44.8254 & +0.0\% / \textbf{43.3394} & 4 / 2 \\
+Clinical & \texttt{site-success} (MAE) & 0.4622 & 0.4268 & +0.0\% / 0.4185 & +0.0\% / 0.4456 & +0.0\% / \textbf{0.4114} & 3 / 2 \\
+E-Comm & \texttt{user-churn} (AUC) & 0.5481 & 0.6860 & +18.3\% / 0.6839 & +28.7\% / 0.6907 & +27.0\% / \textbf{0.6877} & 6 / 8 \\
+E-Comm & \texttt{item-sales} (MAE) & 0.0759 & 0.0361 & +37.1\% / 0.0359 & +20.5\% / 0.0356 & +39.6\% / \textbf{0.0356} & 9 / 8 \\
+Academic & \texttt{paper-citation} (AUC) & 0.5258 & 0.8019 & +55.0\% / 0.8074 & +55.1\% / 0.8012 & +33.8\% / \textbf{0.8080} & 5 / 9 \\
+Academic & \texttt{author-publication} (MAE) & 0.5769 & 0.4899 & +6.7\% / 0.4960 & +11.7\% / 0.5045 & +13.2\% / \textbf{0.4990} & 4 / 6 \\
+Q\&A & \texttt{user-engagement} (AUC) & 0.6151 & 0.8898 & +70.2\% / 0.8935 & +69.5\% / 0.8890 & +46.7\% / \textbf{0.8843} & 7 / 7 \\
+Q\&A & \texttt{user-badge} (AUC) & 0.5907 & 0.8393 & +59.2\% / 0.8441 & +63.5\% / 0.8534 & +28.1\% / \textbf{0.8464} & 8 / 6 \\
+Q\&A & \texttt{post-votes} (MAE) & 0.0679 & 0.0636 & +0.0\% / 0.0646 & +0.0\% / 0.0646 & +0.0\% / \textbf{0.0640} & 5 / 7 \\
+\midrule
+\multicolumn{2}{l}{\textbf{Mean R0.5 (0 LLM) / AUDC / WH-13 / All-16 (\%)}} & 0.0 & 0.0 / +18.31 / +28.97 / +24.49 & +15.41 / +20.44 / +29.14 / +23.68 & +15.56 / +21.13 / +28.20 / +24.01 & \textbf{+15.97 / +20.82 / +28.92 / +24.10} & 3.5 / 3.9 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

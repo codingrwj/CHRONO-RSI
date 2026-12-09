@@ -1,0 +1,28 @@
+\begin{table}[t]
+\centering
+\caption{Semi-synthetic known ground-truth audit (24 trials across 8 RelBench tasks; 6 planted true relational features + 30 hard conditional nulls per trial, $\alpha{=}15\%$).}
+\label{tab:semisynth_gt}
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.01}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+\rowcolor{secbg} Gate & True FDP (\%)$\downarrow$ & True Rec.\ (\%)$\uparrow$ & True F1 (\%)$\uparrow$ & Test AUC$\uparrow$ \\
+\midrule
+CAAFE-Greedy & \alertcell{47.2\%} & 67.4\% & 57.4\% & 0.7187 \\
+WF-Greedy & \alertcell{64.7\%} & 69.4\% & 45.9\% & 0.7113 \\
+LORD++ (Shared) & \alertcell{30.5\%} & 44.4\% & 48.1\% & 0.7023 \\
+\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
+Plain v9 Cal-eBH & \alertcell{22.9\%} & 48.6\% & 42.4\% & 0.6989 \\
+Batch BH (Orth-Swap) & 8.0\% & 46.5\% & 51.2\% & 0.7016 \\
+Online e-LOND & 0.0\% & 34.7\% & 42.5\% & 0.6985 \\
+Valid-Rand-Bonf & 2.6\% & 41.7\% & 49.6\% & 0.7017 \\
+\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}CHRONO-RSI-Bet & \safecell{0.0\%} & 34.7\% & 42.5\% & 0.6997 \\
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Ours)} & \safecell{1.4\%} & 39.6\% & 47.5\% & 0.7010 \\
+\midrule
+\multicolumn{5}{l}{\footnotesize Reference Test AUC: Raw Entity = 0.6458,\; Oracle (6 True) = 0.7201} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

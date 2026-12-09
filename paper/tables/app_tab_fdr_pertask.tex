@@ -1,0 +1,50 @@
+\begin{table*}[t]
+\centering
+\caption{Per-task breakdown of Pure All-Null FWER (10 seeds/task), Mixed Live-LLM+Null iFDP (3 seeds/task), and Val-Overfit drift acceptance across all 8 classification tasks under the unified v10 protocol ($\alpha{=}15\%$).}
+\label{tab:app_fdr_pertask}
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.00}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+Regime & Gate & \texttt{dnf} & \texttt{top3} & \texttt{repeat} & \texttt{ignore} & \texttt{churn} & \texttt{cite} & \texttt{engage} & \texttt{badge} & Mean \\
+\midrule
+\rowcolor{secbg}\multicolumn{11}{l}{\textbf{All-Null (\% $\downarrow$)}} \\
+All-Null & CAAFE-Greedy & 100.0 & 90.0 & 100.0 & 80.0 & 100.0 & 100.0 & 80.0 & 100.0 & \alertcell{93.8} \\
+All-Null & WF-Greedy & 100.0 & 80.0 & 50.0 & 20.0 & 0.0 & 100.0 & 40.0 & 90.0 & \alertcell{60.0} \\
+All-Null & Batch BH (Shared) & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 20.0 & 0.0 & 10.0 & 3.8 \\
+All-Null & LORD++ (Shared) & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 10.0 & 0.0 & 10.0 & 2.5 \\
+All-Null & Naive Retrain e-BH & 0.0 & 0.0 & 0.0 & 20.0 & 20.0 & 70.0 & 10.0 & 60.0 & \alertcell{22.5} \\
+All-Null & Batch BH (Paired Probe) & 0.0 & 0.0 & 0.0 & 10.0 & 20.0 & 10.0 & 0.0 & 20.0 & 7.5 \\
+All-Null & Online e-LOND & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+All-Null & Valid-Rand-Bonf & 10.0 & 0.0 & 0.0 & 10.0 & 20.0 & 10.0 & 10.0 & 20.0 & 10.0 \\
+\rowcolor{ourrow}All-Null & CHRONO-RSI-Bet (Anytime) & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & \safecell{0.0} \\
+\rowcolor{ourrow}All-Null & CHRONO-RSI (Ours, Cal-eBH) & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & \safecell{0.0} \\
+\midrule
+\rowcolor{secbg}\multicolumn{11}{l}{\textbf{Mixed iFDP (\% $\downarrow$)}} \\
+Mixed iFDP & CAAFE-Greedy & 22.0 & 41.0 & 30.1 & 4.8 & 18.4 & 21.9 & 17.9 & 15.6 & \alertcell{21.5} \\
+Mixed iFDP & WF-Greedy & 26.7 & 35.0 & 25.6 & 32.1 & 10.8 & 3.3 & 6.7 & 0.0 & \alertcell{17.5} \\
+Mixed iFDP & Batch BH (Shared) & 4.8 & 0.0 & 0.0 & 8.3 & 0.0 & 0.0 & 3.7 & 0.0 & 2.1 \\
+Mixed iFDP & LORD++ (Shared) & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+Mixed iFDP & Naive Retrain e-BH & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 13.3 & 14.8 & 3.5 \\
+Mixed iFDP & Batch BH (Paired Probe) & 0.0 & 0.0 & 0.0 & 0.0 & 15.7 & 10.2 & 0.0 & 0.0 & 3.2 \\
+Mixed iFDP & Online e-LOND & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+Mixed iFDP & Valid-Rand-Bonf & 0.0 & 0.0 & 0.0 & 11.1 & 0.0 & 0.0 & 0.0 & 0.0 & 1.4 \\
+\rowcolor{ourrow}Mixed iFDP & CHRONO-RSI-Bet (Anytime) & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & \safecell{0.0} \\
+\rowcolor{ourrow}Mixed iFDP & CHRONO-RSI (Ours, Cal-eBH) & 0.0 & 0.0 & 0.0 & 0.0 & 8.3 & 0.0 & 0.0 & 0.0 & \safecell{1.0} \\
+\midrule
+\rowcolor{secbg}\multicolumn{11}{l}{\textbf{Val-Overfit (\% $\downarrow$)}} \\
+Val-Overfit & CAAFE-Greedy & 50.0 & 52.4 & 58.3 & 25.0 & 69.2 & 64.0 & 72.0 & 72.0 & 57.9 \\
+Val-Overfit & WF-Greedy & 51.6 & 35.0 & 33.3 & 66.7 & 69.2 & 75.0 & 59.1 & 60.0 & 56.2 \\
+Val-Overfit & Batch BH (Shared) & 72.7 & 0.0 & 0.0 & 0.0 & 72.0 & 71.4 & 66.7 & 69.2 & 44.0 \\
+Val-Overfit & LORD++ (Shared) & 70.0 & 0.0 & 0.0 & 0.0 & 73.7 & 73.7 & 57.1 & 84.6 & 44.9 \\
+Val-Overfit & Naive Retrain e-BH & 0.0 & 0.0 & 0.0 & 0.0 & 66.7 & 50.0 & 50.0 & 50.0 & 27.1 \\
+Val-Overfit & Batch BH (Paired Probe) & 0.0 & 0.0 & 0.0 & 0.0 & 57.1 & 69.2 & 71.4 & 66.7 & 33.1 \\
+Val-Overfit & Online e-LOND & 0.0 & 0.0 & 0.0 & 0.0 & 66.7 & 33.3 & 77.8 & 60.0 & 29.7 \\
+Val-Overfit & Valid-Rand-Bonf & 0.0 & 0.0 & 0.0 & 0.0 & 58.3 & 57.1 & 70.0 & 78.6 & 33.0 \\
+\rowcolor{ourrow}Val-Overfit & CHRONO-RSI-Bet (Anytime) & 0.0 & 0.0 & 0.0 & 0.0 & 42.9 & 53.8 & 66.7 & 60.0 & \safecell{27.9} \\
+\rowcolor{ourrow}Val-Overfit & CHRONO-RSI (Ours, Cal-eBH) & 0.0 & 0.0 & 0.0 & 0.0 & 60.0 & 40.0 & 57.1 & 56.2 & \safecell{26.7} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

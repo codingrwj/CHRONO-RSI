@@ -1,0 +1,325 @@
+\section{Complete Mathematical Proofs \& Theory}
+\label{app:proofs}
+
+\subsection{Strictly Causal Entity-Cohort Filtration}
+\label{app:firewall_filtration}
+
+Let $\mathcal{E}_{\mathrm{dev}} = \{e : \exists(e, t_i, y_i) \in \mathcal{I}_{\mathrm{dev}}\}$ denote unique development entities. Before reading any label $y_i$ or evaluating any feature, \textsc{CHRONO-RSI} hashes each $e \in \mathcal{E}_{\mathrm{dev}}$ via $\mathrm{MD5}(\mathrm{seed}\,\|\,e) \in [0,1)$ into $1 + R_{\mathrm{eff}}$ disjoint cohorts $\mathcal{E}_{\mathrm{dev}} = \mathcal{E}_0 \sqcup \mathcal{E}_1 \sqcup \cdots \sqcup \mathcal{E}_{R_{\mathrm{eff}}}$, where $\mathcal{E}_0$ ($\approx 25\%$ of entities) is a warm-start core never used for hypothesis testing. Because this partition uses anchor entity keys and a fixed seed alone, it is strictly $\mathcal{F}_0$-measurable.
+
+For each stage $r \in \{1, \dots, R_{\mathrm{eff}}\}$, define the strictly causal exposed filtration
+\begin{equation}
+\label{eq:app_filtration}
+\mathcal{H}_{r-1} \triangleq \sigma\!\left(\mathcal{D}_{\mathrm{schema}}, \; \{(X_e, Y_e) : e \in \mathcal{E}_0 \cup \mathcal{E}_{<r}\}, \; \xi_{1:r}\right),
+\end{equation}
+where $\mathcal{D}_{\mathrm{schema}}$ encodes table schemas and anchor metadata and $\xi_{1:r}$ collects LLM sampling randomness up to round $r$. Critically, neither the covariates nor the labels of unexposed cohorts $\mathcal{E}_{\ge r}$ enter $\mathcal{H}_{r-1}$. Unlike differential-privacy reusable holdouts~\cite{dwork2015reusable}, mutual-information bounds~\cite{russo2016controlling}, or natural-analyst restrictions~\cite{zrnic2019natural}, \textsc{CHRONO-RSI} enforces exact measurability without injecting label noise through three code invariants verified prior to scoring $\mathcal{E}_r$:
+(1)~scalar recursive feedback computes per-fold walk-forward metrics strictly on $\mathcal{E}_0 \cup \mathcal{E}_{<r}$;
+(2)~every walk-forward base predictor $\hat{m}_{\mathrm{base}}^{(m)}$, two-stage Ridge+LGBM candidate orthogonalizer $\hat{g}_i^{(m)}$, 1-D residual adapter $h_i^{(m)}$, Huber scale $\delta_m$, and 12\% chronological early-stopping split exclude all entities in $\mathcal{E}_{\ge r}$; and
+(3)~pre-gate 3-way structural PIT auditing and collinearity filtering ($|r| > 0.99$) inspect exposed cohorts $\mathcal{E}_0 \cup \mathcal{E}_{<r}$ alone. Consequently, every candidate $f_i$, orthogonalizer $\hat{g}_i^{(m)}$, filter decision, base model, and 1-D adapter entering stage $r$ is strictly $\mathcal{H}_{r-1}$-measurable.
+
+\subsection{Proof of Lemma~\ref{lem:frozen_probe}, Propositions~\ref{prop:suff_robust}--\ref{prop:budget} \& Theorems~\ref{thm:eprocess}--\ref{thm:ebh}}
+\label{app:proof_thm1}
+
+\begin{proof}[Proof of Lemma~\ref{lem:frozen_probe}]
+Fix stage $r$ and any pre-gate-verified candidate $f_i$ evaluated on unseen cohort $\mathcal{E}_r$. By Eq.~\eqref{eq:app_filtration}, the walk-forward base predictors $\hat{m}_{\mathrm{base}}^{(m)}$, two-stage Ridge+LGBM orthogonalizers $\hat{g}_i^{(m)}$ (fitted on exposed covariates $(X_{\mathcal{F}_{r-1}}, f_i)$ over $\mathcal{E}_{<r}$ with zero label access, leaving \texttt{NaN} entries untouched), 1-D adapters $h_i^{(m)}$, and Huber scales $\delta_m > 0$ are strictly $\mathcal{H}_{r-1}$-measurable, with zero centering or parameter fitting on $\mathcal{E}_r$.
+
+\emph{Step 1 (Prognostic Base-Margin-Matched Same-Fold Pairing).}
+Using solely anchor entity keys, chronological walk-forward fold indices, timestamps, and the $\sigma(\mathcal{H}_{r-1}, \mathbf{X}_{\mathrm{base},\mathcal{E}_r})$-measurable frozen base prognostic margins $\bar{z}_{b,e} = \frac{1}{|I_e|}\sum_{j \in I_e}\hat{m}_{\mathrm{base}}^{(m(j))}(x_j)$~\cite{hansen2008prognostic} (zero labels $\mathbf{Y}_{\mathcal{E}_r}$ and zero candidate feature values $f_{i,\mathcal{E}_r}$), \textsc{CHRONO-RSI} stratifies entities $e \in \mathcal{E}_r$ by their exact walk-forward fold signature $(m_1, \dots, m_{L_e})$, sorts within each stratum by $(\mathrm{round}(\bar{z}_{b,e}, 6),\,\mathrm{MD5}(\mathrm{seed}\,\|\,\text{``pair''}\,\|\,e))$, forms disjoint adjacent pairs $(a_p, b_p)$ with a fair deterministic flip $\mathrm{MD5}(\mathrm{seed}\,\|\,\text{``flip''}\,\|\allowbreak\,e_{\min}\,\|\,e_{\max}) \bmod 2$ (matching odd-stratum singletons strictly on their common fold intersection), and orders the $P$ resulting pairs chronologically by $\max(\min_{j \in a_p} t_j, \min_{k \in b_p} t_k)$. Because matched anchor positions $(j_s, k_s)$ ($s = 1, \dots, L_p$) share the exact same walk-forward fold $m_s$, both $u_{j_s} = h_i^{(m_s)}(f_i^\perp(x_{j_s}))$ and $u_{k_s} = h_i^{(m_s)}(f_i^\perp(x_{k_s}))$ apply the identical $\mathcal{H}_{r-1}$-fitted fold adapter $h_i^{(m_s)}$ and Huber scale $\delta_{m_s}$, while grouping at the entity-pair level absorbs within-entity panel autocorrelation~\cite{benjamini2007cluster}.
+
+\emph{Step 2 (Exact Anti-Symmetry and Swap-Invariant Magnitude $|D_p|$).}
+For pair $p = (a_p, b_p)$, Eq.~\eqref{eq:paired_swap} evaluates
+\[
+\begin{aligned}
+D_p(\mathbf{u}_{a_p}, \mathbf{u}_{b_p}) = \sum_{s=1}^{L_p}\Big[
+&\ell(y_{j_s}, z_{b,j_s} + u_{k_s}) - \ell(y_{j_s}, z_{b,j_s} + u_{j_s}) \\
+&+ \ell(y_{k_s}, z_{b,k_s} + u_{j_s}) - \ell(y_{k_s}, z_{b,k_s} + u_{k_s})\Big].
+\end{aligned}
+\]
+Swapping $\mathbf{u}_{a_p} \leftrightarrow \mathbf{u}_{b_p}$ swaps $u_{j_s} \leftrightarrow u_{k_s}$ in every term, negating both bracketed differences identically:
+\[
+D_p(\mathbf{u}_{b_p}, \mathbf{u}_{a_p}) = -D_p(\mathbf{u}_{a_p}, \mathbf{u}_{b_p}).
+\]
+Consequently, $|D_p(\mathbf{u}_{b_p}, \mathbf{u}_{a_p})| = |-D_p(\mathbf{u}_{a_p}, \mathbf{u}_{b_p})| = |D_p(\mathbf{u}_{a_p}, \mathbf{u}_{b_p})|$ is strictly swap-invariant and $\mathcal{U}_r$-measurable (without loose worst-case bounds $M_p \ge |D_p|$). Writing $D_p = \epsilon_p \tilde{D}_p$ where $\tilde{D}_p$ uses a canonical ordering of the unordered pair $\{\mathbf{f}_{i,a_p}^\perp, \mathbf{f}_{i,b_p}^\perp\}$ (hence $\tilde{D}_p \in \mathcal{U}_r$ and $|\tilde{D}_p| = |D_p|$), Assumption~\ref{assump:exch} gives $\mathbb{E}_{H_0^{\mathrm{pair}}}[\epsilon_p \mid \mathcal{G}_{r,p-1}^+] = 0$, immediately yielding $\mathbb{E}_{H_0^{\mathrm{pair}}}[D_p \mid \mathcal{G}_{r,p-1}^+] = \tilde{D}_p\,\mathbb{E}_{H_0^{\mathrm{pair}}}[\epsilon_p \mid \mathcal{G}_{r,p-1}^+] = 0$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:suff_robust}]
+\emph{Part (a) (Sufficient Data-Generating Conditions).}
+Condition on $\mathcal{G}_{r,p-1}^+ = \sigma(\mathcal{U}_r, \epsilon_{1:p-1})$. Suppose that under the null: (i) candidate innovations satisfy $(f_{i,a_p}^\perp, f_{i,b_p}^\perp) \perp \mathbf{Y}_{\mathcal{E}_r} \mid (\mathcal{H}_{r-1}, \mathbf{X}_{\mathrm{base},\mathcal{E}_r})$; (ii) paired entities share the same conditional innovation law $P(f_{i,a_p}^\perp \mid \mathcal{H}_{r-1}, X_{\mathrm{base},a_p}) = P(f_{i,b_p}^\perp \mid \mathcal{H}_{r-1}, X_{\mathrm{base},b_p})$ with independent draws within the pair; and (iii) pair assignments $\{(f_{i,a_t}^\perp, f_{i,b_t}^\perp)\}_{t=1}^P$ are mutually independent given $(\mathcal{H}_{r-1}, \mathbf{X}_{\mathrm{base},\mathcal{E}_r}, \mathbf{Y}_{\mathcal{E}_r})$. Setting $\mathcal{C}_r = (\mathcal{H}_{r-1}, \mathbf{X}_{\mathrm{base},\mathcal{E}_r}, \mathbf{Y}_{\mathcal{E}_r}, \epsilon_{1:p-1})$, the joint conditional density satisfies $p(\mathbf{f}_{i,a_p}^\perp, \mathbf{f}_{i,b_p}^\perp \mid \mathcal{C}_r) = p(\mathbf{f}_{i,b_p}^\perp, \mathbf{f}_{i,a_p}^\perp \mid \mathcal{C}_r)$, so Bayes' rule on the unordered pair yields $\Pr(\epsilon_p = +1 \mid \mathcal{G}_{r,p-1}^+) = \tfrac{1}{2}$ identically. Without orthogonalization and prognostic matching, a correlated conditional null $F = \phi(X_{\mathrm{base}}) + \eta$ ($Y \perp F \mid X_{\mathrm{base}}$) violates condition (ii) whenever $\phi(X_{\mathrm{base},a_p}) \neq \phi(X_{\mathrm{base},b_p})$~\cite{berrett2020cpt}.
+
+\emph{Part (b) (Departure Bound Under Imperfect Exchangeability).}
+Suppose instead that residual orthogonalization error or cross-pair shared-neighbor dependence leaves sequential swap bias $|\Pr(\epsilon_p = +1 \mid \mathcal{G}_{r,p-1}^+) - \tfrac{1}{2}| \le \delta_p$ for $p = 1, \dots, P$ (with $\delta_p \le \tfrac{1}{2}\mathrm{TV}(P_p, \tilde{P}_p)$ for pair law $P_p$ vs.\ swapped law $\tilde{P}_p$).
+First, for $p_i^{\mathrm{rand}}$, comparing the true sign-vector law $Q_{\epsilon \mid \mathcal{U}_r}$ against the uniform Rademacher law $Q_0 = \mathrm{Rad}(\tfrac{1}{2})^{\otimes P}$ via the TV chain rule~\cite{berrett2020cpt} gives
+\[
+\begin{aligned}
+\mathrm{TV}(Q_{\epsilon \mid \mathcal{U}_r}, Q_0)
+&\le \sum_{p=1}^P \mathbb{E}\!\left[\mathrm{TV}\!\left(Q_{\epsilon_p \mid \mathcal{G}_{r,p-1}^+}, \mathrm{Rad}(\tfrac{1}{2})\right) \middle| \mathcal{U}_r\right]
+\le 2\sum_{p=1}^P \delta_p,
+\end{aligned}
+\]
+so for every $u \in [0, 1]$, $\Pr(p_i^{\mathrm{rand}} \le u \mid \mathcal{U}_r) \le u + 2\sum_{p=1}^P \delta_p$ and $\mathbb{E}[T_{\alpha,M_{\max}}(E_i^{\mathrm{cal,MDL}}) \mid \mathcal{U}_r] \le w_i + 2\frac{M_{\max}}{\alpha}\sum_{p=1}^P \delta_p$.
+Second, for each anytime betting wealth component $W_{p,q} = \prod_{t=1}^p (1 + \eta_{t,q} D_t)$ with $|\eta_{t,q} D_t| \le \eta_{t,q}|D_t| \le 0.90$,
+\[
+\begin{aligned}
+\mathbb{E}\!\left[1 + \eta_{p,q} D_p \mid \mathcal{G}_{r,p-1}^+\right]
+&= 1 + \eta_{p,q}\tilde{D}_p\big(2\Pr(\epsilon_p{=}+1 \mid \mathcal{G}_{r,p-1}^+) - 1\big) \\
+&\le 1 + 2\delta_p \eta_{p,q}|D_p|,
+\end{aligned}
+\]
+so backward induction yields $\mathbb{E}[W_{P,q} \mid \mathcal{U}_r] \le \prod_{p=1}^P (1 + 2\delta_p \eta_{p,q}|D_p|) \le \exp(2\sum_{p=1}^P \delta_p \eta_{p,q}|D_p|)$, recovering $\le 1$ identically when $\delta_p = 0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:eprocess}--\ref{thm:ebh}]
+\emph{Part 1 (Exact Finite-Sample Step-Calibrated E-Value, Theorem~\ref{thm:eprocess}a).}
+Fix candidate $i \in \mathcal{H}_0$ evaluated on $\mathcal{E}_r$. Under Assumption~\ref{assump:exch}, conditional on $\mathcal{U}_r$, the observed sum $T_{\mathrm{obs}} = \sum_{p=1}^P \epsilon_p |D_p|$ is exchangeable with $B$ i.i.d.\ Monte Carlo draws $T^{(b)} = \sum_{p=1}^P \tilde{\epsilon}_p^{(b)} |D_p|$ ($\tilde{\epsilon}_p^{(b)} \overset{\mathrm{i.i.d.}}{\sim} \mathrm{Rad}(\tfrac{1}{2})$). By Phipson \& Smyth~\cite{phipson2010permutation}, the randomization $p$-value $p_i^{\mathrm{rand}} = (1 + \sum_{b=1}^B \mathbb{I}\{T^{(b)} \ge T_{\mathrm{obs}}\}) / (B+1)$ satisfies exact finite-sample super-uniformity $\Pr(p_i^{\mathrm{rand}} \le u \mid \mathcal{U}_r) \le u$ for all $u \in [0, 1]$ and all $P \ge 1$. Let $M = M_{\max}$, $H_M = \sum_{j=1}^M \frac{1}{j}$, $t_k = \frac{M}{\alpha k}$ ($t_{M+1} := 0$), and $u_k = w_i \frac{\alpha k}{M H_M}$ ($u_0 := 0$) where $w_i = 2^{-\gamma_{\mathrm{mdl}}\mathrm{MDL}(f_i)} \in (0, 1]$ is $\mathcal{H}_{r-1}$-measurable. On the e-BH truncation grid $T_{\alpha,M}(x) = \max(\{0\} \cup \{t_k : t_k \le x\})$~\cite{wang2022ebh}, $E_i^{\mathrm{cal,MDL}} = \mathbb{I}\{\text{stable}(i)\}\max(\{0\} \cup \{t_k : p_i^{\mathrm{rand}} \le u_k\})$ satisfies the exact telescoping bound
+\[
+T_{\alpha,M}(E_i^{\mathrm{cal,MDL}}) \le \sum_{k=1}^M (t_k - t_{k+1})\,\mathbb{I}\{p_i^{\mathrm{rand}} \le u_k\}.
+\]
+Taking conditional expectations given $\mathcal{U}_r$ using $t_k - t_{k+1} > 0$ and $\Pr(p_i^{\mathrm{rand}} \le u_k \mid \mathcal{U}_r) \le u_k$ gives
+\[
+\begin{aligned}
+\mathbb{E}_{H_0^{\mathrm{pair}}}\!\left[T_{\alpha,M}(E_i^{\mathrm{cal,MDL}}) \mid \mathcal{U}_r\right]
+&\le \sum_{k=1}^M (t_k - t_{k+1}) u_k = \sum_{k=1}^M t_k(u_k - u_{k-1}) \\
+&= \sum_{k=1}^M \frac{M}{\alpha k}\cdot \frac{w_i \alpha}{M H_M} = w_i \le 1.
+\end{aligned}
+\]
+Taking expectations over $\mathcal{U}_r$ given $\mathcal{H}_{r-1}$ yields $\mathbb{E}[T_{\alpha,M}(E_i^{\mathrm{cal,MDL}}) \mid \mathcal{H}_{r-1}] \le 1$.
+
+\emph{Part 2 (Anytime-Valid Exact-$|D_p|$ Predictable Betting Martingale, Theorem~\ref{thm:eprocess}b).}
+Because $|D_p| \in \mathcal{U}_r$ is strictly swap-invariant, the active pair set $\mathcal{P}_r^{\mathrm{act}} = \{p : |D_p| > 10^{-10}\}$ and causal running RMS $\hat{\sigma}_{|D|,p-1} = \sqrt{\frac{1}{p-1}\sum_{t<p}|D_t|^2}$ (with zero bets on the first four warmup pairs) make every stake $\eta_{p,q} = \min(c_q/\hat{\sigma}_{|D|,p-1}, 0.90/|D_p|) \ge 0$ strictly $\mathcal{G}_{r,p-1}^+$-measurable with $1 + \eta_{p,q} D_p \ge 0.10 > 0$ a.s.~\cite{shafer2021betting,waudbysmith2024betting}. By Lemma~\ref{lem:frozen_probe}, $\mathbb{E}[W_{p,q} \mid \mathcal{G}_{r,p-1}^+] = W_{p-1,q}(1 + \eta_{p,q}\mathbb{E}[D_p \mid \mathcal{G}_{r,p-1}^+]) = W_{p-1,q}$, so Optional Stopping~\cite{ville1939etude,ramdas2023savi} yields $\mathbb{E}[W_{\tau,q} \mid \mathcal{U}_r] = 1$ at any stopping pair $\tau \le P$, and averaging over the 16-point grid with $w_i\,\mathbb{I}\{\text{stable}(i)\}$ gives $\mathbb{E}[T_{\alpha,M}(E_i^{\mathrm{bet}}) \mid \mathcal{H}_{r-1}] \le \mathbb{E}[E_i^{\mathrm{bet}} \mid \mathcal{H}_{r-1}] \le w_i \le 1$.
+
+\emph{Part 3 (Exact Online Adaptive FDR Control, Theorem~\ref{thm:ebh}).}
+Let $\mathcal{M}_{\mathrm{eval}} \subseteq \{1, \dots, M_{\max}\}$ index pre-gate-verified candidates across stages $r = 1, \dots, R_{\mathrm{eff}}$ and $\mathcal{H}_0 \subseteq \mathcal{M}_{\mathrm{eval}}$ denote the true nulls. By Parts 1--2 and the Tower Property, $\mathbb{E}[T_{\alpha,M_{\max}}(E_i)] = \mathbb{E}[\mathbb{E}[T_{\alpha,M_{\max}}(E_i) \mid \mathcal{H}_{r(i)-1}]] \le 1$ for every $i \in \mathcal{H}_0$ under arbitrary adaptive LLM feedback. At stage $r$, deferred-pool e-BH selects $k^*$ via Eq.~\eqref{eq:deferred_ebh} and admits all $k^*$ candidates unconditionally. Hence $R_r = R_{r-1} + k^*$ is monotonically non-decreasing, giving $R_{\mathrm{final}} \ge R_{r_{\mathrm{acc}}(i)}$ for every admitted $i \in \mathcal{R}_{\mathrm{final}}$. Because $t_{R_{\mathrm{final}}} = \frac{M_{\max}}{\alpha R_{\mathrm{final}}}$ lies on the truncation grid, every $i \in \mathcal{R}_{\mathrm{final}}$ satisfies
+\[
+\begin{aligned}
+E_i \ge \frac{M_{\max}}{\alpha R_{r_{\mathrm{acc}}(i)}} \ge \frac{M_{\max}}{\alpha R_{\mathrm{final}}}
+&\Longleftrightarrow T_{\alpha,M_{\max}}(E_i) \ge \frac{M_{\max}}{\alpha R_{\mathrm{final}}} \\
+&\Longrightarrow \frac{\mathbb{I}\{i \in \mathcal{R}_{\mathrm{final}}\}}{\max(R_{\mathrm{final}}, 1)} \le \frac{\alpha\, T_{\alpha,M_{\max}}(E_i)}{M_{\max}}.
+\end{aligned}
+\]
+Summing over $i \in \mathcal{H}_0$ and taking expectations~\cite{wang2022ebh,ignatiadis2024ebh} yields $\mathrm{FDR}_{\mathrm{online}} \le \frac{\alpha}{M_{\max}}\sum_{i \in \mathcal{H}_0}\mathbb{E}[T_{\alpha,M_{\max}}(E_i)] \le \alpha|\mathcal{H}_0|/M_{\max} \le \alpha$.
+\end{proof}
+
+\paragraph{Proposition~\ref{prop:budget} \& Pre-Registered Causal Text Invariance}
+Both $N_{\mathrm{dev}} = |\mathcal{I}_{\mathrm{dev}}|$ and $N_{\mathrm{ent}} = |\mathcal{E}_{\mathrm{dev}}|$ depend solely on anchor metadata prior to label access, so $(C, R_{\mathrm{eff}}, M_{\max})$ with $M_{\max} = \max(10, R_{\mathrm{eff}}(C + C_{\mathrm{null}}))$ is $\mathcal{F}_0$-measurable and preserves Theorems~\ref{thm:eprocess}--\ref{thm:ebh}. For \texttt{TextSemantic}, checkpoints $c_1 < \dots < c_K$ ($K{=}5$) are computed strictly from official task manifest split dates $(t_{\mathrm{val}}, t_{\mathrm{test}})$ via stride $\Delta_c = \max(90\text{d}, t_{\mathrm{test}} - t_{\mathrm{val}})$, with zero dependence on table row counts or event timestamps. Each checkpoint $c_k$ fits deterministic TF-IDF (512 terms) and 4-D TruncatedSVD~\cite{deerwester1990lsi} exclusively on rows with $\tau \le c_k$, and every anchor $(e_i, t_i)$ reads only from $k^*(t_i) = \max\{k : c_k \le t_i\}$ joined on $\tau \le t_i$. Under our 3-way structural future-perturbation audit (value/text corruption, $+37\text{d}/+193\text{d}$ timestamp shifts, 50\% future deletion, and 20\% synthetic future insertion with from-scratch checkpoint and TF-IDF+SVD refit), every checkpoint $c_k \le t_{\mathrm{mid}}$ observes the exact identical past table subset, guaranteeing $\max_i |v_i^{\mathrm{orig}} - v_i^{\mathrm{cf}}| = 0$ identically.
+
+\subsection{Null-Hypothesis Semantics \& Pair-Scaling Analysis}
+\label{app:power_floor}
+
+\begin{remark}[Exchangeability, Conditional Predictive Signal, and Local Risk Reduction]
+\label{rem:null_semantics}
+Expanding any smooth convex loss $\ell(y, z)$ around the frozen base margin $z_b$ with score residual $r_j = -\partial_z \ell(y_j, z_{b,j})$ ($r_j = y_j - \sigma(z_{b,j})$ for log-loss; $r_j = \mathrm{clip}(y_j - z_{b,j}, -\delta_m, \delta_m)$ for $\delta_m$-Huber loss) yields
+\[
+D_p = \sum_{s=1}^{L_p}\!\left[(u_{j_s} - u_{k_s})(r_{j_s} - r_{k_s}) + O\!\left((u_{j_s} - u_{k_s})^2\right)\right].
+\]
+Thus $D_p$ cancels the quadratic variance penalty $-\tfrac{1}{2}(u_{j_s}^2 + u_{k_s}^2)$ of unpaired probes and directly tests positive cross-swap covariance $\mathrm{Cov}(u, r \mid z_b) > 0$. Under $\mathcal{H}_{r-1}$-orthogonalization and base-margin matching, rejecting $H_0^{\mathrm{pair}}$ rejects conditional independence $Y \perp F_i \mid X_{\mathrm{base}}$ and implies strictly negative first-order directional risk derivative $\left.\frac{d}{d\tau}\mathbb{E}[\ell(Y, z_b + \tau u)]\right|_{\tau=0} = -\mathbb{E}[u\cdot r] < 0$ (local risk reduction for sufficiently small step $\tau > 0$). It does not by itself guarantee global risk reduction at an uncalibrated step $\tau = 1$ or under arbitrary future concept drift after full downstream retraining; downstream generalization is therefore verified separately on held-out test splits across four backbones.
+\end{remark}
+
+\begin{remark}[Second-Order Pair-Scaling Heuristic]
+\label{rem:power_approx}
+For a candidate with normalized pair signal $\rho_{\mathrm{pair}} = \mathbb{E}[D_p]/(\mathbb{E}[D_p^2])^{1/2} > 0$ across $P = \lfloor |\mathcal{E}_r|/2 \rfloor$ active pairs, the sign-flip statistic scales as $Z_{\mathrm{swap}} = \sum_p D_p / \sqrt{\sum_p D_p^2} \approx \sqrt{P}\,\rho_{\mathrm{pair}}$. Crossing the initial calibrated e-BH threshold $p_i^{\mathrm{rand}} \le w_i \alpha / (M_{\max} H_{M_{\max}})$ therefore requires $P \gtrsim \rho_{\mathrm{pair}}^{-2}\Phi^{-1}(1 - w_i \alpha / (M_{\max} H_{M_{\max}}))^2$, while exact-$|D_p|$ anytime betting scales as $P \gtrsim 2\rho_{\mathrm{pair}}^{-2}(\ln(M_{\max}/\alpha) + \ln 16 + \gamma_{\mathrm{mdl}}\mathrm{MDL}(f_i)\ln 2)$. On small-entity panels such as \texttt{rel-f1/driver-top3} ($N_{\mathrm{ent}}{=}113$, leaving $P \approx 7$--$12$ active pairs per cohort) or weak-signal schemas (\texttt{study-outcome}), finite-sample gating abstains conservatively, whereas across warehouse databases ($N_{\mathrm{ent}} \ge 1\text{K}$) calibrated e-BH unlocks strong power while preserving exact online FDR control.
+\end{remark}
+
+\section{Benchmark Suite \& 10-Operator PIT Algebra}
+\label{app:datasets}
+
+Table~\ref{tab:app_datasets} details all 16 RelBench v1/v2 forecasting tasks spanning six industries and 80.6M+ rows, together with exact $\mathcal{F}_0$-measurable entity-cohort partitions and pre-registered hypothesis budgets $(C, R_{\mathrm{eff}}, M_{\max})$. Table~\ref{tab:app_grammar} provides the complete formal specification of \textsc{CHRONO-RSI}'s 10-operator typed PIT relational algebra compiled into vectorized columnar DuckDB SQL~\cite{boncz2005monetdb,abadi2008column,armbrust2015sparksql,raasveldt2019duckdb}. Every operator enforces \texttt{fact.ts <= anchor.\_\_cutoff\_ts} at every foreign-key hop inside a common table expression (CTE) and registers a deterministic MDL complexity penalty $\mathrm{MDL}(f_i)$ prior to label access.
+
+\input{tables/app_tab_datasets}
+
+\begin{table*}[t]
+\centering
+\caption{Complete specification of \textsc{CHRONO-RSI}'s 10-operator typed PIT relational algebra $\mathcal{G}$ compiled to vectorized DuckDB CTEs. Every join enforces \texttt{fact.ts <= anchor.\_\_cutoff\_ts} at every hop, guaranteeing 0\% crashes and 100\% per-anchor PIT invariance.}
+\label{tab:app_grammar}
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.02}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcll}
+\toprule
+\rowcolor{secbg} Family & Operator & Base MDL & Required Typed Parameters & Vectorized DuckDB PIT Compilation Pattern \\
+\midrule
+Aggregation & \texttt{WindowAgg} & 1.5 & \texttt{path}, \texttt{agg}$\,\in\,$\{count..q90, share\_match\}, \texttt{val}, $W$ & \texttt{LEFT JOIN} on FK + \texttt{ts BETWEEN cutoff-$W$ AND cutoff}; group by anchor \\
+\rowcolor{ourrow} Decay & \texttt{ExpDecayAgg} & 2.1 & \texttt{path}, \texttt{agg}$\,\in\,$\{count, sum, mean\}, \texttt{val}, $\tau_{1/2}$ & Weighted sum with $\exp(-\ln 2 \cdot \Delta t / \tau_{1/2})$ over \texttt{ts <= cutoff} \\
+Dynamics & \texttt{BurstRatio} & 2.5 & \texttt{path}, \texttt{agg}, \texttt{val}, $W_{\mathrm{short}} < W_{\mathrm{long}}$ & $(\mathrm{Agg}_{W_s} + \epsilon) / (\mathrm{Agg}_{W_l} \cdot (W_s/W_l) + \epsilon)$ in single CTE scan \\
+\rowcolor{ourrow} Dynamics & \texttt{LagDiff} & 2.4 & \texttt{path}, \texttt{agg}, \texttt{val}, $W$ & $\mathrm{Agg}([\mathrm{cutoff}{-}W, \mathrm{cutoff}]) - \mathrm{Agg}([\mathrm{cutoff}{-}2W, \mathrm{cutoff}{-}W))$ \\
+Dynamics & \texttt{TemporalSlope} & 2.6 & \texttt{path}, \texttt{val}, $W$ & Ordinary least-squares slope $\mathrm{REGR\_SLOPE}(\mathrm{val}, -\Delta t)$ on \texttt{ts <= cutoff} \\
+\rowcolor{ourrow} Sequence & \texttt{LastKStats} & 2.3 & \texttt{path}, \texttt{agg}, \texttt{val}, $k \in \{1,3,5,10\}$ & \texttt{ROW\_NUMBER() OVER (PARTITION BY anchor ORDER BY ts DESC) <= k} \\
+Cadence & \texttt{RecencyStats} & 1.75 & \texttt{path}, \texttt{stat}$\,\in\,$\{days\_since\_last, cv, rate\}, $W$ & Exact inter-arrival gaps via \texttt{LAG(ts)} strictly within \texttt{ts <= cutoff} \\
+\rowcolor{ourrow} Diversity & \texttt{DiversityStats} & 2.2 & \texttt{path}, \texttt{cat\_col}, \texttt{stat}$\,\in\,$\{distinct, entropy, top1\}, $W$ & Distinct count, Shannon entropy $-\sum p_c \log p_c$, or mode share over past events \\
+Context & \texttt{PeerRelative} & 2.8 & \texttt{path}, \texttt{agg}, \texttt{val}, \texttt{mode}$\,\in\,$\{zscore, ratio\}, $W$ & Contemporaneous $(v_i - \mu_{t_i}) / \sigma_{t_i}$ over same-cutoff anchors ($t_j = t_i$) \\
+\rowcolor{ourrow} Composition & \texttt{CompositeOp} & 3.0 & \texttt{feat\_a}, \texttt{feat\_b}$\,\in \mathcal{R}_{<r}$, \texttt{op}$\,\in\,$\{diff, ratio, prod\} & Closed-form algebraic interaction strictly over previously admitted PIT features \\
+Causal Text & \texttt{TextSemantic} & 2.85 & \texttt{path}, \texttt{text\_col}, \texttt{svd\_dim}$\,\in\,$\{0..3\}, $K{=}5$ & Pre-registered calendar TF-IDF (512) + 4-D SVD~\cite{deerwester1990lsi} fit strictly on $\tau \le c_k \le t_i$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\section{Per-Task Online FDR, Hard Nulls \& Pareto Audit}
+\label{app:fdr_pertask}
+
+Table~\ref{tab:app_fdr_pertask} details all 1,200 core pure all-null, mixed live-LLM, and drift runs (8 RelBench classification tasks $\times$ 10 gates at $\alpha{=}15\%$), complemented by our 1,120-run 4-family hard conditional-null stress test (Table~\ref{tab:fdr_audit_v7}b), 216-run semi-synthetic known ground-truth audit (Table~\ref{tab:semisynth_gt}), and 1,280-run joint safety--performance Pareto sweep across $\alpha \in \{0.05, 0.10, 0.15, 0.25, 0.35\}$ (Figure~\ref{fig:pareto_alpha}, Table~\ref{tab:app_pareto_alpha}). All binomial family-wise proportions use exact two-sided 95\% Wilson score confidence intervals~\cite{wilson1927probable} and exact one-sided binomial tests against $H_0: p \le 0.15$, while continuous metrics use 10,000-resample paired bootstrap CIs~\cite{efron1979bootstrap} and two-sided Wilcoxon signed-rank tests~\cite{wilcoxon1945individual}.
+
+Three granular findings stand out. First, on Pure All-Null (80 trials), \texttt{Naive Retrain e-BH} statistically breaches $\alpha{=}15\%$ at 22.5\% [14.7, 32.8] ($p{=}0.048$), driven by drift-heavy warehouse schemas (\texttt{paper-citation}: 70\%, \texttt{user-badge}: 60\%, \texttt{user-ignore}: 20\%, \texttt{user-churn}: 20\%, \texttt{user-engagement}: 10\%), whereas \textsc{CHRONO-RSI} and \textsc{CHRONO-RSI-Bet} both attain \textbf{0.0\% FWER on 8/8 tasks} (0/80, [0.0, 4.6]\%, 0/2,200 nulls). Second, on the 4-family hard conditional-null suite (Table~\ref{tab:fdr_audit_v7}b), unorthogonalized \texttt{Plain v9 Rand-Bonf} breaches $\alpha$ at 35.0\% linear and 37.5\% nonlinear (23.8\% overall), and \texttt{Plain v9 Cal-eBH} breaches $\alpha$ on linear nulls (22.5\%) and semi-synthetic known ground truth (22.9\% True FDP, Table~\ref{tab:semisynth_gt}), while v10 two-stage orthogonalization plus prognostic base-margin matching drives \textsc{CHRONO-RSI} to 0/40 linear, 0/40 nonlinear, 1/40 shared-neighbor (vs.\ 7/40 = 17.5\% for \texttt{Valid-Rand-Bonf}), 1/40 heteroscedastic (1.2\% overall), and 1.4\% semi-synthetic True FDP (39.6\% True Recall). Third, across the 5-threshold Pareto sweep (Figure~\ref{fig:pareto_alpha}, Table~\ref{tab:app_pareto_alpha}), \textsc{CHRONO-RSI} maintains \textbf{0.0\% All-Null FWER} and \textbf{0.0\%--2.6\% Mixed iFDP} at every $\alpha \in \{0.05, 0.10, 0.15, 0.25, 0.35\}$, recovering 39\%--49\% more non-injected features than \texttt{Online e-LOND} (2.25--2.67 vs.\ 1.62--1.83) and exceeding \texttt{e-LOND}'s Warehouse AUC-6 at 4 of 5 operating points (e.g., 0.7853 vs.\ 0.7501 at $\alpha{=}0.15$ and 0.7844 vs.\ 0.7616 at $\alpha{=}0.35$), while avoiding the elevated FWER/iFDP of \texttt{Valid-Rand-Bonf} (up to 12.5\% FWER / 9.5\% iFDP) and \texttt{Batch BH-Paired} (15.0\% FWER / 11.6\% iFDP).
+
+\input{tables/tab_semisynth_v10}
+\input{tables/app_tab_fdr_pertask}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figures/fig5_pareto_alpha_v9.pdf}
+    \caption{Joint safety--performance Pareto frontier across nominal thresholds $\alpha \in \{0.05, 0.10, 0.15, 0.25, 0.35\}$ (8 tasks, unified v10 orthogonalized paired-swap protocol, including \texttt{Valid-Rand-Bonf}). (a) All-Null FWER calibration vs.\ nominal $\alpha$; (b) Empirical Mixed iFDP vs.\ Warehouse-6 held-out Test ROC-AUC; (c) Non-injected admitted features vs.\ $\alpha$.}
+    \label{fig:pareto_alpha}
+\end{figure*}
+
+\input{tables/app_tab_pareto_alpha}
+
+\section{Full 16-Task Cross-Backbone, LODO \& Multi-LLM}
+\label{app:backbones}
+
+To demonstrate that \textsc{CHRONO-RSI}'s compact verified feature sets transfer across model families with zero evaluation discrepancies, Tables~\ref{tab:app_catboost_16}, \ref{tab:app_xgboost_16}, and \ref{tab:app_mlp_16} present complete 16-task held-out test metrics across deterministic CPU 3-seed CatBoost (\textbf{0/160 Raw vs.\ 0-feature discrepancies}), 3-seed XGBoost, and 3-seed Neural MLP (summarized alongside unified v10 Multi-LLM and full-search 3-seed stability in Tables~\ref{tab:cross_backbone_v7}--\ref{tab:multillm_seeds}), together with our 16-task 3-way Leave-One-Database-Out (LODO) transfer matrix (Table~\ref{tab:meta_lodo_v7}) and 6-domain chart (Figure~\ref{fig:main_16_v7}).
+
+Across all four downstream model families on the 13 warehouse tasks ($N_{\mathrm{ent}} \ge 1\text{K}$), \textsc{CHRONO-RSI} achieves consistent cross-backbone leadership: \textsc{CHRONO-RSI (Cold)} reaches \textbf{+28.97\%} LGB, \textbf{+29.01\%} CatBoost, \textbf{+28.56\%} XGBoost, and \textbf{+21.85\%} MLP (\textbf{+27.10\%} WH-13 Mean-4); \textsc{CHRONO-RSI (Meta, \texttt{Freq-Reuse})} reaches \textbf{+28.92\%} LGB, \textbf{+29.16\%} CatBoost, \textbf{+28.57\%} XGBoost, and \textbf{+22.57\%} MLP (\textbf{+27.31\%} WH-13 Mean-4); and \textsc{CHRONO-RSI-Bet} reaches \textbf{+27.36\%} WH-13 Mean-4, all three outperforming 42.8-feature \texttt{DFS-2Hop} (+26.79\% WH-13 Mean-4), budget-matched \texttt{DFS-Gated} (+25.42\%), \texttt{Valid-Rand-Bonf} (+25.34\%), \texttt{1-Hop} (+23.63\%), and \texttt{Random-DSL} (+21.80\%) with 9--17$\times$ fewer features~\cite{vaswani2017attention,erickson2020autogluon,breiman2001rf,grinsztajn2022tree}. In Table~\ref{tab:multillm_seeds}, all five LLMs from three model families (Qwen, DeepSeek, GLM) execute under the exact unified v10 protocol across four warehouse industries, spanning \textbf{0.7933--0.8196} mean AUC vs.\ 0.5800 Raw (led by \texttt{DeepSeek-V4-Pro} at 0.8196 and \texttt{GLM-5.4} at 0.8169), while full end-to-end 3-seed search runs maintain tight variance across all six warehouse tasks.
+
+\input{tables/tab3_meta_lodo_v7}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.98\textwidth]{figures/fig2_main_16tasks_v7.pdf}
+    \caption{Per-task and 6-domain normalized gain breakdown across all 16 RelBench tasks (3-seed LightGBM vs.\ Raw under unified v10 orthogonalized matched calibrated e-BH). F1* highlights the small-entity \texttt{rel-f1} panel ($N_{\mathrm{ent}} \le 800$) analyzed in Remark~\ref{rem:power_approx}.}
+    \label{fig:main_16_v7}
+\end{figure*}
+
+\input{tables/app_tab_backbones_16}
+
+\input{tables/tab5_bb_and_multillm_v9}
+
+\section{Per-Task Ablations, Calendar Text \& Scaling}
+\label{app:ablations}
+
+Table~\ref{tab:app_ablations_16} reports per-task component ablations across all 16 tasks along with exact admitted feature counts and mean MDL of \textsc{CHRONO-RSI}. Under the identical v10 firewall, LLM-guided scalar feedback beats \texttt{Random-DSL} by +6.20\% on Warehouse-13 ($p{=}0.0098$) and +8.05\% [+2.15\%, +16.06\%] across 6-task $\times$ 3-seed ($N{=}18$) paired runs, beats open-loop \texttt{CRSI-NoFeedback} by +7.78\% [+0.11\%, +17.95\%], beats \texttt{CRSI-CartProfile} by +1.97\% [-1.53\%, +6.20\%] (+2.37\% WH-13), and beats budget-matched \texttt{DFS-Gated} by +2.27\% [-0.48\%, +5.30\%] (+2.42\% WH-13). Figure~\ref{fig:text_scale} plots pre-registered calendar-checkpoint \texttt{TextSemantic} deltas across the seven text-rich tasks (23/23 3-way structural refit audits passed at $\max|\Delta| \le 3.47{\times}10^{-17}$, lifting \texttt{paper-citation} +2.60\%, \texttt{author-publication} +1.20\%, and \texttt{item-sales} +0.71\%, with -1.83\% mean delta due to slot diversion on tabular-dominated tasks) alongside our 44.8M-row DuckDB scaling curve on \texttt{rel-event}.
+
+\input{tables/app_tab_ablations_16}
+\input{tables/app_tab_textsem_v10}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/fig4_text_and_scalability_v7.pdf}
+    \caption{(a) Pre-registered calendar-checkpoint \texttt{TextSemantic} on 7 text-rich tasks (23/23 3-way structural refit audits at $\max|\Delta| \le 3.47{\times}10^{-17}$; +2.60\% on \texttt{paper-citation}, +1.20\% on \texttt{author-publication}, +0.71\% on \texttt{item-sales}, -1.83\% mean). (b) Sub-linear DuckDB PIT scaling ($10^4$ to $4.48{\times}10^7$ rows) at 0.072--0.330s/op inside 1.14\,GB RAM.}
+    \label{fig:text_scale}
+\end{figure*}
+
+\section{Per-Task Timing \& Verified Operator Catalog}
+\label{app:timing_cases}
+
+Table~\ref{tab:app_timing_16} details the measured wall-clock runtime and per-stage breakdown across all 16 RelBench tasks on RTX~3090 nodes under the unified v10 firewall. Across every warehouse task, DuckDB PIT materialization stays fast (6.9s mean across all rounds) because each typed operator compiles to a single vectorized columnar scan with hash aggregation over timestamp-pruned fact tables, whereas \texttt{FreeForm-SQL*} stalls on unindexed cross-joins and nested correlated subqueries. Likewise, \textsc{CHRONO-RSI}'s Orthogonalized Margin-Matched Paired-Swap Probe completes all five walk-forward folds and $B{=}19{,}999$ sign-flip randomizations in 21.3s on average (vs.\ 48.6s for CAAFE-Greedy's full-model walk-forward retraining and 43.8s for FreeForm-SQL*), while 3-way structural PIT auditing averages 22.0s per database.
+
+Table~\ref{tab:case_studies} catalogs the highest-evidence verified PIT operators admitted by \textsc{CHRONO-RSI} (v10 orthogonalized matched calibrated e-BH) across all 12 active RelBench tasks, reporting exact AST syntax, join depth, MDL complexity, active matched entity pairs $P$, exact randomization $p_i^{\mathrm{rand}}$, calibrated $E_i^{\mathrm{cal,MDL}}$, and total admitted features. Every admitted operator carries direct domain interpretability: on 44.8M-row social events (\texttt{user-ignore}), 30-day exponentially decayed interaction counts reach 0.8865 AUC with 2 features; in clinical trials (\texttt{rel-trial}), 2-hop 730-day serious-outcome shares capture trial risk without peeking at future enrollments; in e-commerce (\texttt{rel-hm}), 30-day exponentially decayed spend and 90-day recency separate churning shoppers and trending SKUs; and in academic citation graphs (\texttt{rel-arxiv}) and Q\&A forums (\texttt{rel-stack}), publication recency, inter-arrival cadence, and causal abstract SVD components separate rising authors and active members across chronological test horizons.
+
+\input{tables/app_tab_timing_16}
+\input{tables/app_tab_operators_16}
+
+\section{Prompt Schema, Hyperparameters \& Workload}
+\label{app:repro}
+
+\begin{table*}[t]
+\centering
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\caption{Complete fixed hyperparameter registry across \textsc{CHRONO-RSI} and all evaluated downstream model families.}
+\label{tab:app_hyperparams}
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.02}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+\rowcolor{secbg} Component & Fixed Hyperparameter Specification \\
+\midrule
+\textbf{Firewall \& Budget} & $\mathcal{E}_0{=}25\%$, $C \in [2,6]$, $R_{\mathrm{eff}} \in [2,6]$, $M_{\max}{=}\max(10, R_{\mathrm{eff}}(C{+}C_{\mathrm{null}}))$ \\
+\rowcolor{ourrow}\textbf{Calibrated e-BH} & $\alpha{=}0.15$, $\gamma_{\mathrm{mdl}}{=}0.08$, $B{=}19{,}999$ MC sign flips, exact Wang--Ramdas step \\
+\textbf{Orth-Matched Probe} & 2-stage Ridge ($\lambda{=}10$) + LGBM orthog., 1-D LGBM, Fold + $\bar{z}_b$ matched pairs \\
+\rowcolor{ourrow}\textbf{Anytime Betting} & Exact $|D_p|$, 4-pair warmup RMS, 16-pt $c_q \in [0.02, 1.80]$, cap $0.90/|D_p|$ \\
+\textbf{Huber \& Audits} & $\delta_m{=}\max(q_{0.85}(|y{-}\tilde{y}|), 0.25\hat{\sigma}_y, 10^{-4})$; $|r|{>}0.99$; 3-way PIT $\epsilon{=}10^{-6}$ \\
+\rowcolor{ourrow}\textbf{Walk-Forward CV} & $M_{\mathrm{wf}}{=}5$ expanding folds; 12\% chronological early stop \\
+\textbf{LightGBM / XGB} & 500 trees, lr $0.05$, depth 6 / 31 leaves, early stop 40, 3 seeds \\
+\rowcolor{ourrow}\textbf{CatBoost (CPU)} & 600 trees, lr $0.05$, depth 6, L2 reg $3.0$, CPU deterministic, 3 seeds \\
+\textbf{Neural MLP / GNN} & 2-layer $[128, 64]$ SiLU+LN (MLP); 2-layer PIT HeteroSAGE-64 (GNN) \\
+\rowcolor{ourrow}\textbf{LLM Mutator} & Default \texttt{qwen3.7-plus}, scalar feedback, temp $0.2$, max tokens 2,048 \\
+\bottomrule
+\end{tabular}%
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\caption{Complete accounting of all \textbf{4,359 verified experimental runs} executed across 14 suites on RelBench v1/v2.}
+\label{tab:app_inventory}
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.02}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrr}
+\toprule
+\rowcolor{secbg} Suite & Protocol / Scope & Runs & Table / Fig. \\
+\midrule
+Unified Baselines & 16 tasks $\times$ 4 (Raw, 1H, DFS-2H, DFS-Gtd) & 64 & Tab.~\ref{tab:main_16tasks}, \ref{tab:app_catboost_16}--\ref{tab:app_mlp_16} \\
+\rowcolor{ourrow} Main + Ablations & 16 tasks $\times$ 7 v10 firewall variants & 112 & Tab.~\ref{tab:main_16tasks}, \ref{tab:ablations_v7}, \ref{tab:app_ablations_16} \\
+3-Way LODO Meta & 16 tasks $\times$ 3 aligned v10 LODO policies & 48 & Tab.~\ref{tab:meta_lodo_v7} \\
+\rowcolor{ourrow} 3-Seed Full Search & 6 tasks $\times$ 3 seeds $\times$ 7 variants ($N{=}18$ CIs) & 126 & Tab.~\ref{tab:ablations_v7}, \ref{tab:multillm_seeds}, Fig.~\ref{fig:sample_eff}a \\
+Multi-LLM + Text & 20 v10 Multi-LLM + 7 Calendar TextSem & 27 & Tab.~\ref{tab:text_semantic_v10}, \ref{tab:multillm_seeds}a, Fig.~\ref{fig:text_scale}a \\
+\rowcolor{ourrow} Pure All-Null (v10) & 8 tasks $\times$ 10 seeds $\times$ 10 gates & 800 & Tab.~\ref{tab:fdr_audit_v7}a, \ref{tab:app_fdr_pertask}, Fig.~\ref{fig:fdr_audit}c \\
+Hard Cond.\ Nulls & 4 families $\times$ 40 trials $\times$ 7 gates & 1,120 & Tab.~\ref{tab:fdr_audit_v7}b, Fig.~\ref{fig:fdr_audit}a \\
+\rowcolor{ourrow} Semi-Synth GT & 8 tasks $\times$ 3 seeds $\times$ 9 gates & 216 & Tab.~\ref{tab:semisynth_gt}, Fig.~\ref{fig:fdr_audit}b \\
+Mixed + Drift (v10) & 240 Mixed LLM+Null + 160 Drift stress & 400 & Tab.~\ref{tab:fdr_audit_v7}a, \ref{tab:app_fdr_pertask} \\
+\rowcolor{ourrow} Pareto $\alpha$ Sweep & 4 $\alpha$'s $\times$ 5 gates $\times$ (40 Null + 24 Mix) & 1,280 & Tab.~\ref{tab:app_pareto_alpha}, Fig.~\ref{fig:pareto_alpha} \\
+Ref.\ \& Scaling & 64 timed + 96 GNN/FreeSQL/CAAFE + 6 scale & 166 & Tab.~\ref{tab:main_16tasks}, \ref{tab:system_cost_v7}, Fig.~\ref{fig:text_scale}b \\
+\midrule
+\rowcolor{safebg}\textbf{Total Verified} & \textbf{6 Industries, 16 Tasks, 80.6M+ Rows} & \textbf{4,359} & \textbf{100\% Measured} \\
+\bottomrule
+\end{tabular}%
+}
+\end{minipage}
+\end{table*}
+
+\paragraph{Structured LLM Mutator Prompt Schema}
+At each adaptive stage $r$, the LLM receives strictly $\mathcal{H}_{r-1}$-measurable summaries formatted as a compact JSON prompt containing: (1) task metadata (target type, anchor entity table, verified 1-hop/2-hop foreign-key paths $\mathcal{P}$ with column data types and null rates); (2) scalar recursive walk-forward metrics on $\mathcal{E}_0 \cup \mathcal{E}_{<r}$ summarizing per-fold base performance and round-over-round progress (with optional CART slice profiling ablated in Table~\ref{tab:ablations_v7}); (3) previously admitted features $\mathcal{R}_{<r}$ and rejected operators (with rejection reason: low calibrated e-value or $|r|{>}0.99$ collinearity); and (4) the exact 10-operator JSON grammar schema requesting $C$ diverse typed ASTs:
+\begin{quote}
+\scriptsize\ttfamily
+\{"candidates": [\{"op": "ExpDecayAgg | BurstRatio | ...",\newline
+\hspace*{0.5em}"path\_id": "<fk\_path>", "agg": "<typed\_agg>",\newline
+\hspace*{0.5em}"value\_col": "<col|null>", "window\_days": <int>,\newline
+\hspace*{0.5em}"half\_life\_days": <float>, "rationale": "<note>"\}]\}
+\end{quote}
+Because the LLM never writes arbitrary SQL strings, every syntactically valid JSON proposal compiles deterministically to PIT-safe DuckDB SQL with zero execution crashes.
+
+\paragraph{Compiled PIT DuckDB SQL Illustration}
+To show how typed ASTs compile into zero-leakage columnar SQL, below is the exact DuckDB CTE emitted for \texttt{ExpDecayAgg(sum, price, 30d)} on \texttt{rel-hm/user-churn} (verified $p_i^{\mathrm{rand}} = 5.0{\times}10^{-5}$, $E_i^{\mathrm{cal,MDL}} = 240.0$, 0.0000 3-way counterfactual PIT delta):
+\begin{quote}
+\scriptsize\ttfamily
+WITH anchor AS (SELECT \_\_row\_id, customer\_id, \_\_cutoff\_ts\\
+\hspace*{0.5em}FROM \_\_anchors),\\
+joined AS (SELECT a.\_\_row\_id, f.price * EXP(-LN(2.0) *\\
+\hspace*{0.5em}DATE\_DIFF('second', f.t\_dat, a.\_\_cutoff\_ts)/2592000.0) AS w\\
+\hspace*{0.5em}FROM anchor a LEFT JOIN transactions f\\
+\hspace*{0.5em}ON a.customer\_id = f.customer\_id AND f.t\_dat <= a.\_\_cutoff\_ts)\\
+SELECT \_\_row\_id, COALESCE(SUM(w), 0.0) AS feat\_val\\
+FROM joined GROUP BY \_\_row\_id ORDER BY \_\_row\_id;
+\end{quote}
+Notice that the temporal inequality \texttt{f.t\_dat <= a.\_\_cutoff\_ts} is pushed directly into the join predicate before aggregation, enabling DuckDB's vectorized hash-join operator to prune future partitions in a single pass while guaranteeing strict per-anchor causality.
+
+\paragraph{Software Stack, Hyperparameters \& 4,359-Run Inventory}
+All 4,359 verified experiments executed on Linux nodes equipped with 4$\times$ NVIDIA RTX~3090 GPUs (24\,GB VRAM, PyTorch~2.3~\cite{paszke2019pytorch}, PyTorch Geometric~2.5~\cite{fey2019pyg}) and multi-core CPUs (DuckDB~1.1~\cite{raasveldt2019duckdb}, LightGBM~4.5~\cite{ke2017lightgbm}, deterministic CPU CatBoost~1.2~\cite{prokhorenkova2018catboost}, XGBoost~2.1~\cite{chen2016xgboost}, scikit-learn~1.5~\cite{pedregosa2011sklearn}). Table~\ref{tab:app_hyperparams} lists every fixed hyperparameter across \textsc{CHRONO-RSI} and all downstream models (including AdamW~\cite{loshchilov2019adamw} for Neural MLP and Temporal HeteroGNN), and Table~\ref{tab:app_inventory} enumerates all 4,359 runs across our suites.
+
+\paragraph{Distilled Cross-Database Library \& Compute Budget}
+Across the active warehouse databases, outer-loop distillation yields 73 unique polymorphic templates spanning eight primitive families: \texttt{WindowAgg} (17, 23.3\%), \texttt{RecencyStats} (16, 21.9\%), \texttt{ExpDecayAgg} (15, 20.5\%), \texttt{BurstRatio} (10, 13.7\%), \texttt{DiversityStats} (6, 8.2\%), \texttt{PeerRelative} (5, 6.8\%), \texttt{LastKStats} (2, 2.7\%), and \texttt{TemporalSlope} (2, 2.7\%). Total LLM API spend across all 16 cold-start benchmark tasks is just \$0.24 (\$0.015/task at Qwen-Plus list pricing; Meta: \$0.012/task), and the entire 4,359-run verification suite required under \$30 in total LLM API calls alongside single-node RTX~3090 compute. All datasets are publicly distributed RelBench v1/v2 benchmarks~\cite{robinson2024relbench,gu2026relbenchv2} containing zero personally identifiable information; full anonymized source code, DuckDB PIT compiler, orthogonalized paired-swap calibrated e-BH gating module, and deterministic seed scripts will be released upon publication.
+
+\section{Diagnostic Analysis \& Artifact Checklist}
+\label{app:diagnostics}
+
+\paragraph{Anatomy of Unconstrained \textup{\texttt{FreeForm-SQL*}} Failures}
+Auditing all 160 generated SQL queries from \texttt{FreeForm-SQL*} across the 16 RelBench tasks reveals two recurring structural failure modes that typed PIT compilation eliminates completely. First, 26.9\% of unconstrained queries fail at execution time due to dialect-mismatched timestamp arithmetic, ambiguous multi-hop foreign-key column names, or unbounded self-joins that exceed DuckDB's per-query memory budget. Second, 13.7\% of syntactically valid queries pass execution yet fail our counterfactual PIT audit ($\max_i |v_i^{\mathrm{orig}} - v_i^{\mathrm{cf}}| > 10^{-6}$). The dominant source of silent leakage is omitting the \texttt{fact.ts <= anchor.\_\_cutoff\_ts} predicate on the \emph{second} hop of a 2-hop join (e.g., aggregating global user or article lifetime statistics before joining back to a past event), followed by unpartitioned SQL window functions (\texttt{OVER ()} without an explicit \texttt{RANGE BETWEEN} cutoff bound). Because \textsc{CHRONO-RSI}'s typed compiler generates every CTE hop from verified foreign-key graph edges and binds every timestamp comparison mechanically, both failure modes drop strictly to 0.0\%.
+
+\paragraph{Small-Entity Panel Regimes vs.\ Warehouse Scale}
+As analyzed in Proposition~\ref{prop:suff_robust} and Remark~\ref{rem:power_approx}, entity-pair clustering absorbs within-entity panel autocorrelation while setting effective sample size $P = \lfloor K/2 \rfloor$ equal to the number of disjoint unseen entity pairs per cohort rather than total anchor rows. On \texttt{rel-f1} ($N_{\mathrm{ent}} \le 800$, down to 113 unique drivers on \texttt{driver-top3}), splitting entities across warm-start and fresh cohorts leaves $P \approx 7$--$21$ fresh pairs per stage, so calibrated deferred-pool e-BH abstains conservatively on 4/16 tasks (\texttt{driver-dnf}, \texttt{driver-top3}, \texttt{user-repeat}, \texttt{study-outcome}) rather than risking false discoveries. On warehouse databases ($N_{\mathrm{ent}} \ge 1,187$, up to $247,398$ unique entities on \texttt{user-badge}), orthogonalized margin-matched calibrated e-BH achieves high statistical power ($p_i^{\mathrm{rand}} = 5.0{\times}10^{-5}$, $E_i^{\mathrm{cal,MDL}} = 240.0$) while holding pure-null and linear/nonlinear hard-null FWER to 0.0\%.
+
+\paragraph{Reproducibility \& Verification Checklist}
+To support direct reproduction of every number in Tables~1--21 and Figures~1--7:
+(1)~\emph{Exact Data Splits}: all 16 benchmarks use official chronological RelBench v1/v2 train/val/test partitions with zero custom filtering;
+(2)~\emph{Deterministic Hashing, Container \& Seeds}: entity-cohort assignment and prognostic same-fold pairing use fixed $\mathrm{MD5}(\text{seed}\,\|\,e)$, all v10 baselines and variants execute in the exact same deterministic CPU-CatBoost container (verified 0/160 Raw vs.\ 0-feature discrepancies), all main metrics average three independent downstream training seeds ($\{42, 43, 44\}$), All-Null trials fix 10 seeds, Hard-Null trials fix 5 seeds across 8 tasks per family, and Semi-Synthetic, Mixed, and 3-seed full-search audits fix 3 seeds identically across all methods;
+(3)~\emph{Zero Post-Selection Pruning}: every candidate passing exposed-cohort pre-gate audits and Eq.~\eqref{eq:deferred_ebh} is admitted unconditionally to $\mathcal{R}_{\mathrm{final}}$; and
+(4)~\emph{Full Instrumentation}: every run exports a structured JSON artifact logging exact wall-clock stage timings, token usage, AST specs, 3-way counterfactual audit deltas, randomization $p$-values, calibrated e-values, and per-backbone test metrics.

@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Pre-registered calendar-checkpoint \texttt{TextSemantic} across 7 text-rich tasks (23/23 3-way structural refit audits passed at $\max|\Delta| \le 3.47{\times}10^{-17}$).}
+\label{tab:text_semantic_v10}
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.01}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+\rowcolor{secbg} Task (Metric) & Default & +TextSem & $\Delta$Norm & TextF & Audit $\max|\Delta|$ \\
+\midrule
+\texttt{paper-citation} (AUC) & 0.8019 & 0.8142 & \safecell{+2.60\%} & 2 & 0.00 \\
+\texttt{author-publication} (MAE) & 0.4899 & 0.4830 & \safecell{+1.20\%} & 2 & 0.00 \\
+\texttt{study-outcome} (AUC) & 0.7084 & 0.7084 & +0.00\% & 0 & 0.00 \\
+\texttt{study-adverse} (MAE) & 42.2997 & 44.8418 & -5.76\% & 0 & 0.00 \\
+\texttt{site-success} (MAE) & 0.4268 & 0.4642 & -8.09\% & 0 & 0.00 \\
+\texttt{item-sales} (MAE) & 0.0361 & 0.0356 & \safecell{+0.71\%} & 0 & 0.00 \\
+\texttt{post-votes} (MAE) & 0.0636 & 0.0660 & -3.47\% & 0 & 0.00 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

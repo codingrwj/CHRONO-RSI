@@ -1,0 +1,42 @@
+\begin{table*}[t]
+\centering
+\caption{Main 16-task benchmark on RelBench v1/v2 (3-seed LightGBM ROC-AUC$\uparrow$ or MAE$\downarrow$; unified v10 orthogonalized matched paired-swap protocol, $\alpha{=}0.15$). \colorbox{bestbg}{\textbf{Best}} and \colorbox{secondbg}{\underline{second-best}} PIT-safe results are shaded; \texttt{DFS-Gtd} gates DFS candidates under the identical v10 firewall and candidate budget; *\texttt{FreeSQL} suffers 26.9\% query crashes and 13.7\% PIT leakage.}
+\label{tab:main_16tasks}
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrrrr>{\columncolor{ourrow}}r>{\columncolor{ourrow}}r}
+\toprule
+Domain & Task (Metric) & Raw & 1-Hop & DFS-2H & DFS-Gtd & H-GNN & FreeSQL* & CAAFE & RandDSL & RandBonf & \textbf{CRSI-Cold} & \textbf{CRSI-Meta} \\
+\midrule
+Sports & \texttt{driver-dnf} (AUC) & 0.5438 & 0.7065 & 0.6659 & 0.5438 & \second{0.8165} & 0.8064 & \best{0.8187} & 0.5438 & 0.5438 & 0.5438 & 0.5438 \\
+Sports & \texttt{driver-top3} (AUC) & 0.5320 & 0.7511 & 0.6761 & 0.5320 & \second{0.9038} & 0.9180 & \best{0.9269} & 0.5320 & 0.8668 & 0.5320 & 0.5320 \\
+Sports & \texttt{driver-position} (MAE) & 4.1527 & 3.6270 & 3.6507 & 3.7474 & \second{2.7974} & 2.8322 & \best{2.6416} & 3.3972 & 3.5188 & 3.5188 & 3.7541 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+Social & \texttt{user-repeat} (AUC) & 0.6737 & 0.6936 & \second{0.7272} & 0.6737 & 0.6363 & 0.6707 & \best{0.7645} & 0.6737 & 0.6737 & 0.6737 & 0.6737 \\
+Social & \texttt{user-ignore} (AUC) & 0.6309 & 0.8676 & 0.8389 & 0.8617 & 0.6326 & 0.7336 & \best{0.8941} & 0.7120 & 0.8297 & \second{0.8865} & 0.8790 \\
+Social & \texttt{user-attendance} (MAE) & 0.2636 & 0.2635 & 0.2652 & 0.2636 & 0.2660 & 0.2667 & \best{0.2573} & 0.2636 & \second{0.2583} & 0.2614 & 0.2613 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+Clinical & \texttt{study-outcome} (AUC) & 0.7084 & 0.7062 & 0.7038 & \second{0.7084} & 0.6607 & 0.7052 & \best{0.7087} & \second{0.7084} & \second{0.7084} & \second{0.7084} & \second{0.7084} \\
+Clinical & \texttt{study-adverse} (MAE) & 44.1545 & 42.3779 & 43.1547 & 42.6099 & 47.5829 & 42.8104 & 44.7816 & 44.1545 & \best{42.0360} & \second{42.2997} & 43.3394 \\
+Clinical & \texttt{site-success} (MAE) & 0.4622 & 0.4671 & 0.4281 & 0.4580 & 0.4619 & 0.3801 & 0.4334 & 0.4656 & 0.4539 & \second{0.4268} & \best{0.4114} \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+E-Comm & \texttt{user-churn} (AUC) & 0.5481 & 0.6808 & 0.6837 & 0.6813 & 0.6538 & 0.6860 & \best{0.6905} & 0.6774 & 0.6838 & 0.6860 & \second{0.6877} \\
+E-Comm & \texttt{item-sales} (MAE) & 0.0759 & 0.0681 & 0.0469 & 0.0486 & 0.0430 & 0.0379 & \best{0.0353} & 0.0437 & 0.0368 & 0.0361 & \second{0.0356} \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+Academic & \texttt{paper-citation} (AUC) & 0.5258 & \second{0.8214} & \best{0.8223} & 0.8212 & 0.5155 & 0.8432 & 0.8187 & 0.7774 & 0.8109 & 0.8019 & 0.8080 \\
+Academic & \texttt{author-publication} (MAE) & 0.5769 & 0.5287 & 0.5050 & 0.5125 & 0.6029 & 0.4868 & \second{0.4915} & 0.4956 & 0.4932 & \best{0.4899} & 0.4990 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+Q\&A & \texttt{user-engagement} (AUC) & 0.6151 & 0.8762 & \best{0.8994} & 0.8906 & 0.8791 & 0.8871 & \second{0.8966} & 0.8764 & 0.8825 & 0.8898 & 0.8843 \\
+Q\&A & \texttt{user-badge} (AUC) & 0.5907 & 0.8534 & \second{0.8572} & 0.8491 & 0.8438 & 0.8518 & \best{0.8676} & 0.8499 & 0.8519 & 0.8393 & 0.8464 \\
+Q\&A & \texttt{post-votes} (MAE) & 0.0679 & 0.0656 & 0.0650 & 0.0648 & 0.0680 & 0.0661 & 0.0650 & 0.0642 & \second{0.0640} & \best{0.0636} & \second{0.0640} \\
+\midrule
+\multicolumn{2}{l}{\textbf{Warehouse Tasks ($N_{\mathrm{ent}} \ge 1$K, 13, \%)}$\uparrow$} & +0.00 & +24.48 & +28.20 & +26.55 & +11.87 & +26.59 & \best{+31.77} & +22.77 & +27.51 & \second{+28.97} & +28.92 \\
+\multicolumn{2}{l}{\textbf{All 16 Tasks Mean Gain (\%)}$\uparrow$} & +0.00 & +25.84 & +27.27 & +22.18 & +20.39 & +32.34 & \best{+37.13} & +19.64 & \second{+27.78} & +24.49 & +24.10 \\
+\multicolumn{2}{l}{\footnotesize 95\% Paired Bootstrap CI (All 16, \%)} & {\scriptsize [0.0,0.0]} & {\scriptsize [+13.6,+39.0]} & {\scriptsize [+15.6,+39.5]} & {\scriptsize [+9.9,+35.6]} & {\scriptsize [+5.7,+36.0]} & {\scriptsize [+18.8,+46.4]} & {\scriptsize [+22.9,+51.4]} & {\scriptsize [+8.9,+31.6]} & {\scriptsize [+14.7,+41.7]} & {\scriptsize [+11.9,+37.9]} & {\scriptsize [+11.4,+37.7]} \\
+\multicolumn{2}{l}{Mean Added Features (All 16 / WH-13)$\downarrow$} & 0.0 & 16.7/15.0 & 42.8/39.8 & 3.6/4.3 & 0.0 & 8.4/7.8 & 9.6/9.6 & 3.2/3.9 & 2.8/3.2 & 3.5/4.2 & 3.9/4.6 \\
+\multicolumn{2}{l}{Non-Loss Tasks / 16 (0-Feat Abstained)} & 16/16 (0) & 14/16 (0) & 14/16 (0) & 16/16 (5) & 9/16 (0) & 13/16 (0) & 15/16 (0) & 15/16 (6) & 16/16 (3) & 16/16 (4) & 16/16 (4) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

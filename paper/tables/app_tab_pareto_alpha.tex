@@ -1,0 +1,44 @@
+\begin{table*}[t]
+\centering
+\caption{Safety--performance Pareto operating curve across nominal FDR targets $\alpha \in \{0.05, 0.10, 0.15, 0.25, 0.35\}$ (8 tasks, unified v10 orthogonalized paired-swap protocol, including valid baseline \texttt{Valid-Rand-Bonf}).}
+\label{tab:app_pareto_alpha}
+\setlength{\tabcolsep}{3.8pt}
+\renewcommand{\arraystretch}{1.01}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcrrrrr}
+\toprule
+\rowcolor{secbg} Gate & Nominal $\alpha$ & All-Null FWER (\%)$\downarrow$ & Mixed iFDP (\%)$\downarrow$ & Non-Inj.\ Feats & Test AUC-8$\uparrow$ & Warehouse AUC-6$\uparrow$ \\
+\midrule
+LORD++ (Shared) & 0.05 & 0.0 & 0.7 & 3.08 & 0.8081 & 0.7928 \\
+Batch BH (Paired) & 0.05 & 0.0 & 2.0 & 2.38 & 0.7077 & 0.7643 \\
+Valid-Rand-Bonf & 0.05 & 0.0 & 0.0 & 2.21 & 0.7217 & 0.7656 \\
+Online e-LOND & 0.05 & 0.0 & 0.0 & 1.62 & 0.7034 & 0.7585 \\
+\rowcolor{ourrow}CHRONO-RSI (Ours) & 0.05 & \safecell{0.0} & \safecell{0.0} & 2.33 & 0.7056 & 0.7616 \\
+\midrule
+LORD++ (Shared) & 0.10 & 0.0 & 0.0 & 3.21 & 0.8079 & 0.7910 \\
+Batch BH (Paired) & 0.10 & 2.5 & 1.0 & 2.25 & 0.7000 & 0.7540 \\
+Valid-Rand-Bonf & 0.10 & 2.5 & 0.7 & 2.17 & 0.7167 & 0.7763 \\
+Online e-LOND & 0.10 & 0.0 & 0.0 & 1.62 & 0.7128 & 0.7711 \\
+\rowcolor{ourrow}CHRONO-RSI (Ours) & 0.10 & \safecell{0.0} & \safecell{0.0} & 2.25 & 0.6990 & 0.7526 \\
+\midrule
+LORD++ (Shared) & 0.15 & 2.5 & 0.0 & 3.83 & 0.8069 & 0.7905 \\
+Batch BH (Paired) & 0.15 & 7.5 & 3.2 & 3.21 & 0.7278 & 0.7769 \\
+Valid-Rand-Bonf & 0.15 & 10.0 & 1.4 & 2.62 & 0.7441 & 0.7796 \\
+Online e-LOND & 0.15 & 0.0 & 0.0 & 1.79 & 0.6970 & 0.7501 \\
+\rowcolor{ourrow}CHRONO-RSI (Ours) & 0.15 & \safecell{0.0} & \safecell{1.0} & 2.67 & 0.7235 & 0.7853 \\
+\midrule
+LORD++ (Shared) & 0.25 & 5.0 & 2.8 & 4.33 & 0.8129 & 0.7980 \\
+Batch BH (Paired) & 0.25 & 7.5 & 10.1 & 2.96 & 0.7095 & 0.7667 \\
+Valid-Rand-Bonf & 0.25 & 7.5 & 5.6 & 2.54 & 0.7500 & 0.7875 \\
+Online e-LOND & 0.25 & 0.0 & 0.0 & 1.79 & 0.7115 & 0.7693 \\
+\rowcolor{ourrow}CHRONO-RSI (Ours) & 0.25 & \safecell{0.0} & \safecell{1.2} & 2.50 & 0.7200 & 0.7806 \\
+\midrule
+LORD++ (Shared) & 0.35 & 5.0 & 6.2 & 4.00 & 0.8095 & 0.7947 \\
+Batch BH (Paired) & 0.35 & 15.0 & 11.6 & 4.08 & 0.7291 & 0.7929 \\
+Valid-Rand-Bonf & 0.35 & 12.5 & 9.5 & 2.71 & 0.7579 & 0.7804 \\
+Online e-LOND & 0.35 & 0.0 & 0.0 & 1.83 & 0.7057 & 0.7616 \\
+\rowcolor{ourrow}CHRONO-RSI (Ours) & 0.35 & \safecell{0.0} & \safecell{2.6} & 2.58 & 0.7472 & 0.7844 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

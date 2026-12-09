@@ -1,0 +1,40 @@
+\begin{table*}[t]
+\centering
+\caption{Online FDR, Mixed Live-LLM, Drift, and Hard Conditional-Null audits across 8 RelBench tasks ($\alpha{=}15\%$). (a) Pure All-Null (80 trials, 95\% Wilson CIs), Mixed Live-LLM+Null (24 trials, 660 nulls), and Post-Val Drift (16 runs: RS, VO). (b) 4-Family Hard Conditional-Null FWER (40 trials/family, 160 total) comparing Plain v9 vs.\ v10 Orthogonalized+Matched. \colorbox{safebg}{Green} denotes verified control $\le \alpha$; \colorbox{alertbg}{rose} denotes breach $>\alpha$.}
+\label{tab:fdr_audit_v7}
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{0.96}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+\rowcolor{secbg}\multicolumn{10}{l}{\textbf{(a) Pure All-Null (80 Trials), Mixed Live-LLM+Null (24 Trials, 660 Nulls) \& Post-Val Drift Stress (16 Runs)}} \\
+Gate & Protocol & All-Null FWER [CI] & AN Nulls & Mixed iFDP & MX Nulls & Non-Inj. & WH AUC-6 & Drift RS\% & Drift VO\% \\
+\midrule
+CAAFE-Greedy & Shared / Val & \alertcell{93.8\% [86.2,97.3]} & 215/2880 & \alertcell{21.5\%} & 61/720 & 8.33 & 0.7974 & 21.0\% & 57.9\% \\
+WF-Greedy & Shared / WF & \alertcell{60.0\% [49.0,70.0]} & 79/2880 & \alertcell{17.5\%} & 46/720 & 7.79 & 0.8073 & 0.0\% & 56.2\% \\
+Batch BH (Shared) & Shared / $p$-val & 3.8\% [1.3,10.5] & 5/2280 & 2.1\% & 3/720 & 4.21 & 0.7890 & 0.0\% & 44.0\% \\
+LORD++ (Shared) & Shared / $p$-val & 2.5\% [0.7,8.7] & 2/2280 & 0.0\% & 0/720 & 3.83 & 0.7905 & 0.0\% & 44.9\% \\
+\midrule
+Naive Retrain e-BH & Firewall / Retr. & \alertcell{22.5\% [14.7,32.8]} & 38/2200 & 3.5\% & 6/660 & 2.46 & 0.7856 & 0.0\% & 27.1\% \\
+Batch BH (Paired Probe) & Orth-Swap / $p$ & 7.5\% [3.5,15.4] & 9/2200 & 3.2\% & 8/660 & 3.21 & 0.7769 & 12.5\% & 33.1\% \\
+Online e-LOND & Orth-Swap / $e$ & 0.0\% [0.0,4.6] & 0/2200 & 0.0\% & 0/660 & 1.79 & 0.7501 & 0.0\% & 29.7\% \\
+Valid-Rand-Bonf & Orth-Swap / Bonf & 10.0\% [5.2,18.5] & 9/2200 & 1.4\% & 1/660 & 2.62 & 0.7796 & 0.0\% & 33.0\% \\
+\midrule
+\rowcolor{ourrow}CHRONO-RSI-Bet (Anytime) & Orth-Swap / Bet & \safecell{0.0\% [0.0,4.6]} & 0/2200 & \safecell{0.0\%} & 0/660 & 2.25 & 0.7654 & 0.0\% & 27.9\% \\
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Ours, Cal-eBH)} & Orth-Swap / eBH & \safecell{0.0\% [0.0,4.6]} & 0/2200 & \safecell{1.0\%} & 2/660 & 2.67 & 0.7853 & 0.0\% & 26.7\% \\
+\midrule
+\rowcolor{secbg}\multicolumn{10}{l}{\textbf{(b) Hard Conditional-Null Stress Test (40 Trials/Family, $Y \perp F \mid X_{\mathrm{base}}$): Plain v9 vs.\ v10 Orthogonalized + Margin-Matched}} \\
+\multicolumn{2}{l}{Probe \& Gate Variant} & Orth+Match & Linear $F{=}Z{+}\eta$ & Nonlin.\ $\phi(Z){+}\eta$ & Shared-Neighbor & Heteroscedastic & \multicolumn{2}{c}{Overall (160 Trials)} & Max Fam. \\
+\midrule
+\multicolumn{2}{l}{Plain v9 Rand-Bonf} & No & \alertcell{35.0\% (14/40)} & \alertcell{37.5\% (15/40)} & 12.5\% (5/40) & 10.0\% (4/40) & \multicolumn{2}{c}{\alertcell{23.8\% [17.8,30.9]}} & \alertcell{37.5\%} \\
+\multicolumn{2}{l}{Plain v9 Cal-eBH} & No & \alertcell{22.5\% (9/40)} & 12.5\% (5/40) & 0.0\% (0/40) & 0.0\% (0/40) & \multicolumn{2}{c}{8.8\% [5.3,14.2]} & \alertcell{22.5\%} \\
+\multicolumn{2}{l}{Plain v9 Bet-eBH} & No & 12.5\% (5/40) & 2.5\% (1/40) & 0.0\% (0/40) & 0.0\% (0/40) & \multicolumn{2}{c}{3.8\% [1.7,7.9]} & 12.5\% \\
+\arrayrulecolor{black!25}\midrule\arrayrulecolor{black}
+\multicolumn{2}{l}{Batch BH (Orth-Swap)} & Yes & 10.0\% (4/40) & 7.5\% (3/40) & 7.5\% (3/40) & 5.0\% (2/40) & \multicolumn{2}{c}{7.5\% [4.3,12.7]} & 10.0\% \\
+\multicolumn{2}{l}{Valid-Rand-Bonf (v10)} & Yes & 10.0\% (4/40) & 15.0\% (6/40) & \alertcell{17.5\% (7/40)} & 5.0\% (2/40) & \multicolumn{2}{c}{11.9\% [7.7,17.8]} & \alertcell{17.5\%} \\
+\rowcolor{ourrow}\multicolumn{2}{l}{CHRONO-RSI-Bet (v10)} & Yes & \safecell{0.0\% (0/40)} & \safecell{0.0\% (0/40)} & \safecell{0.0\% (0/40)} & \safecell{2.5\% (1/40)} & \multicolumn{2}{c}{\safecell{0.6\% [0.1,3.5]}} & \safecell{2.5\%} \\
+\rowcolor{ourrow}\multicolumn{2}{l}{\textbf{CHRONO-RSI (Ours, v10)}} & Yes & \safecell{0.0\% (0/40)} & \safecell{0.0\% (0/40)} & \safecell{2.5\% (1/40)} & \safecell{2.5\% (1/40)} & \multicolumn{2}{c}{\safecell{1.2\% [0.3,4.4]}} & \safecell{2.5\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

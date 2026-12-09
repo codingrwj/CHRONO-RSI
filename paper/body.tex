@@ -1,0 +1,280 @@
+\section{Introduction}
+\label{sec:intro}
+
+Most enterprise predictive analytics still rests on temporal relational databases, where an anchor entity table connects through foreign keys to millions of timestamped transactions, clinical events, or user interactions~\cite{robinson2024relbench,gu2026relbenchv2}. Across these structured workloads, gradient-boosted decision trees~\cite{friedman2001gbm,chen2016xgboost,ke2017lightgbm,prokhorenkova2018catboost} continue to rival or surpass deep relational and tabular neural models~\cite{grinsztajn2022tree,shwartzziv2022tabular,fey2024rdl,hollmann2025tabpfn,gorishniy2025tabm,holzmuller2024realmlp,erickson2020autogluon} whenever informative temporal features are materialized. Yet crafting those multi-table features remains a slow manual bottleneck. Exhaustive synthesis engines such as Deep Feature Synthesis~\cite{kanter2015dfs} and One Button Machine~\cite{lam2017onebutton} enumerate dozens of unguided multi-hop aggregations that bloat downstream models with redundant columns, while flat-table generators~\cite{katz2016explorekit,khurana2016cognito,khurana2018autofe,chen2019nfs,horn2020autofeat,zhu2022difer,zhang2023openfe} assume a single pre-joined table.
+
+Large language models (LLMs) offer an appealing alternative. By reading schema metadata and residual error slices, an LLM agent can propose domain-aware temporal operators in a few iterative rounds without training custom neural weights~\cite{hollmann2023caafe,han2024featllm,nam2024octree,abhyankar2025llmfe,yao2023react,madaan2023selfrefine,shinn2023reflexion,romera2024funsearch,guo2024dsagent,hong2024datainterpreter}. On real temporal databases, however, iterative LLM discovery faces three structural obstacles (Figure~\ref{fig:motivation}).
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.86\textwidth]{figures/fig0_motivation.pdf}
+    \caption{Four paradigms for relational feature discovery: (a) exhaustive DFS bloats models with 42.8 static columns, (b) ungated LLM search overfits validation and leaks future timestamps, (c) fresh-cohort full retraining breaches $\alpha$ via regularization drift ($p{=}0.048$), and (d) \textsc{CHRONO-RSI} unifies PIT SQL compilation, orthogonalized margin-matched paired-swap probing, exact calibrated e-BH, and cross-DB template reuse.}
+    \label{fig:motivation}
+\end{figure*}
+
+First, free-form SQL generation is brittle and prone to silent future leakage~\cite{kaufman2012leakage,kapoor2023leakage,yu2018spider,li2023bird,li2024spider2}. Across 16 RelBench tasks, unconstrained SQL generation crashes on 26.9\% of queries and leaks post-cutoff timestamps on 13.7\% of valid runs, often through subtle global window functions or text encoders fitted across future timestamps. Second, iterative search reuses validation labels across rounds. In adaptive data analysis~\cite{dwork2015adaptive,dwork2015reusable}, feeding validation feedback back into the proposal policy breaks nominal error bounds, especially under temporal concept drift~\cite{gama2014drift,lu2019drift,koh2021wilds}. Standard greedy selection accepts pure noise on 93.8\% of all-null trials, and online $p$-value rules such as LORD++~\cite{ramdas2017lord,javanmard2018lord} lose finite-sample validity once proposals adapt to shared validation folds. Third, isolating fresh validation entities alone fails in two distinct ways. Under full gradient-boosted tree retraining on $[X_{\mathrm{base}}, f_i]$, appending an independent noise column perturbs column subsampling and early stopping enough to induce a \emph{retraining regularization artifact}, breaching $\alpha{=}15\%$ at 22.5\% family-wise error (18/80 trials, exact one-sided binomial $p{=}0.048$). Conversely, even a frozen-base paired-swap test fails under realistic \emph{correlated conditional nulls} $F = \phi(X_{\mathrm{base}}) + \eta$ ($Y \perp F \mid X_{\mathrm{base}}$) unless candidate innovations are first orthogonalized against base covariates and paired across matched prognostic risk profiles~\cite{berrett2020cpt,hansen2008prognostic,chernozhukov2018dml}.
+
+To solve all three challenges in a unified, training-free system, we propose \textsc{CHRONO-RSI} (Figure~\ref{fig:arch}). Rather than asking an LLM to emit arbitrary scripts or trusting greedy validation scores, \textsc{CHRONO-RSI} compiles structured temporal expressions into vectorized DuckDB~\cite{raasveldt2019duckdb} queries and gates every candidate through an end-to-end statistical pipeline whose theoretical conditions match its executable code line by line:
+\begin{itemize}[leftmargin=1.15em,topsep=2pt,itemsep=2pt]
+    \item \textbf{Typed PIT Algebra \& 3-Way Structural Auditing.} Proposals compile from JSON ASTs over a 10-operator temporal grammar that injects point-in-time predicates at every join hop, with pre-registered calendar checkpoints fitting causal TF-IDF+SVD strictly on past text. Before touching fresh cohort $\mathcal{E}_r$, an exposed-cohort auditor runs three-way future perturbation (value/text corruption, timestamp shifts, and row deletion/insertion with full refit) and collinearity pruning, yielding zero leakage and zero post-selection pruning.
+    \item \textbf{Causal Firewall \& Orthogonalized Margin-Matched Probe.} Prior to reading labels, entities hash into disjoint cohorts $\mathcal{E}_0 \sqcup \mathcal{E}_1 \sqcup \cdots \sqcup \mathcal{E}_{R_{\mathrm{eff}}}$. Profiling, filtering, orthogonalization, and fitting run strictly on $\mathcal{E}_0 \cup \mathcal{E}_{<r}$. Each candidate is residualized via a two-stage $\mathcal{H}_{r-1}$-fitted orthogonalizer $f_i^\perp = f_i - \hat{g}_i^{(m)}(X_{\mathcal{F}_{r-1}})$ and evaluated on same-fold entity pairs $(a_p, b_p) \subset \mathcal{E}_r$ matched by frozen prognostic margin $\bar{z}_{b,e}$~\cite{hansen2008prognostic}. Cross-swapping 1-D residual predictions under log-odds and Huber losses~\cite{huber1964robust} gives exact finite-sample null unbiasedness with swap-invariant $|D_p|$ (Lemma~\ref{lem:frozen_probe}), sufficient DGP conditions, and a total-variation departure bound (Proposition~\ref{prop:suff_robust}).
+    \item \textbf{Exact Calibrated Deferred-Pool e-BH \& Anytime Betting.} Exact Monte Carlo sign-flip randomization $p_i^{\mathrm{rand}}$~\cite{phipson2010permutation} converts into step-calibrated MDL-weighted e-values~\cite{wang2022ebh,rissanen1978mdl} paired with deferred-pool e-BH for exact finite-sample online adaptive FDR control with zero empirical boost tuning (Theorems~\ref{thm:eprocess}--\ref{thm:ebh}), alongside an anytime-valid exact-$|D_p|$ betting variant~\cite{waudbysmith2024betting,ramdas2023savi}.
+    \item \textbf{Scalar Recursive Feedback \& Cross-DB Distillation.} A lean scalar recursive loop guides proposals from causal exposed-cohort fold metrics (beating open-loop search and noisy CART slice trees in 3-seed paired CIs), while an outer loop distills verified operators into cross-DB templates~\cite{plotkin1970antiunification} ranked by survival frequency to warm-start unseen schemas at Round~0.5.
+\end{itemize}
+
+Across \textbf{4,359 verified runs} on 16 RelBench v1/v2 tasks~\cite{robinson2024relbench,gu2026relbenchv2} spanning six industries and up to 44.8M rows, \textsc{CHRONO-RSI} achieves 0/80 pure all-null false discoveries, neutralizes correlated linear/nonlinear conditional nulls (0/40 each vs.\ up to 37.5\% without orthogonalization), achieves low true FDP with strong recall on semi-synthetic ground truth, and surpasses 42.8-feature DFS-2Hop across the 13 warehouse tasks ($N_{\mathrm{ent}} \ge 1\text{K}$) with \textbf{12$\times$ fewer features} at \$0.012--\$0.015 per database.
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Relational Learning and Automated Feature Engineering}
+Relational Deep Learning models multi-table databases as heterogeneous temporal graphs via GNN message passing~\cite{kipf2017gcn,velickovic2018gat,xu2019gin,schlichtkrull2018rgcn,hamilton2017graphsage,hu2020hgt,corso2020pna,rossi2020tgn,xu2020tgat,yu2023dygformer,cvitkovic2020rdl,fey2024rdl,chen2025relgnn}, benchmarked on RelBench v1 and v2~\cite{robinson2024relbench,gu2026relbenchv2}. Despite strong tabular neural models~\cite{arik2021tabnet,somepalli2021saint,gorishniy2021revisiting,hollmann2025tabpfn,gorishniy2025tabm,holzmuller2024realmlp}, boosted trees remain competitive whenever rich temporal joins exist~\cite{grinsztajn2022tree,shwartzziv2022tabular}. Classic multi-table engines like Deep Feature Synthesis~\cite{kanter2015dfs} and One Button Machine~\cite{lam2017onebutton} enumerate static joins without residual guidance, while tabular search and interaction methods~\cite{katz2016explorekit,khurana2016cognito,guo2017deepfm,khurana2018autofe,luo2019autocross,chen2019nfs,liu2020autofis,horn2020autofeat,zhu2022difer,zhang2023openfe} target flat tables. Recent LLM data-science and feature agents~\cite{hollmann2023caafe,han2024featllm,nam2024octree,abhyankar2025llmfe,yao2023tot,huang2024mlagentbench,guo2024dsagent,hong2024datainterpreter} iterate over validation scores without formal error bounds, and text-to-SQL systems~\cite{yu2018spider,li2023bird,pourreza2023dinsql,gao2024dailsql,li2024spider2} remain fragile on complex schemas. \textsc{CHRONO-RSI} brings LLM search to temporal schemas via a leak-free columnar SQL engine~\cite{boncz2005monetdb,abadi2008column,armbrust2015sparksql,raasveldt2019duckdb}.
+
+\paragraph{Online False Discovery Control and Safe Testing}
+Batch FDR procedures~\cite{benjamini1995bh,benjamini2001by,storey2002fdr,benjamini2007cluster}, knockoff filters~\cite{barber2015knockoff,candes2018modelx}, and conditional randomization tests~\cite{berrett2020cpt,phipson2010permutation} address fixed candidate pools, whereas sequential rules including Alpha-Investing~\cite{foster2008alphainvesting}, LORD++~\cite{ramdas2017lord,javanmard2018lord}, SAFFRON~\cite{ramdas2018saffron}, ADDIS~\cite{tian2019addis}, and asynchronous tests~\cite{zrnic2021async} require conditionally super-uniform $p$-values. Game-theoretic testing by betting~\cite{ville1939etude,shafer2021betting,vovk2020combining,vovk2021evalues,wasserman2020universal,grunwald2024safe,ramdas2023savi}, confidence sequences~\cite{howard2021cs}, and bounded-mean betting~\cite{waudbysmith2024betting} yield e-values compatible with arbitrary-dependence e-BH~\cite{wang2022ebh,ignatiadis2024ebh} and online e-LOND~\cite{xu2024elond}. Yet applying e-values to adaptive feature search still requires neutralizing validation reuse~\cite{dwork2015adaptive,dwork2015reusable,russo2016controlling,zrnic2019natural}, covariate-shift retraining bias~\cite{shimodaira2000covariate}, and correlated base-feature confounding~\cite{chernozhukov2018dml,hansen2008prognostic}. \textsc{CHRONO-RSI} resolves all three via an entity-cohort firewall, an orthogonalized margin-matched paired-swap probe, and exact step-calibrated deferred-pool e-BH.
+
+\section{Problem Formulation}
+\label{sec:problem}
+
+Let $\mathcal{D} = (\mathcal{T}, \mathcal{E})$ be a temporal relational database consisting of tables $\mathcal{T} = \{T_1, \dots, T_L\}$, directed foreign keys $\mathcal{E}$, event timestamps $\tau_t$, and an anchor entity table $T_{\mathrm{ent}}$. A forecasting task supplies chronological entity-time anchors $\{(e_i, t_i, y_i)\}_{i=1}^N$ partitioned forward in time into a development split $\mathcal{I}_{\mathrm{dev}} = \mathcal{I}_{\mathrm{train}} \cup \mathcal{I}_{\mathrm{val}}$ ($t_i \le t_{\mathrm{val}}$) and a held-out future test split $\mathcal{I}_{\mathrm{test}}$ ($t_i > t_{\mathrm{val}}$), with unique development entities $\mathcal{E}_{\mathrm{dev}} = \{e : \exists(e, t_i, y_i) \in \mathcal{I}_{\mathrm{dev}}\}$.
+
+\paragraph{Strict Per-Anchor Point-in-Time Validity}
+Let $\mathcal{D}_{\le t}$ denote the database snapshot obtained by restricting every timestamped table to rows with $\tau \le t$. A relational feature operator $f : (\mathcal{D}, e, t) \mapsto \mathbb{R}$, including any stateful text or statistical preprocessor fitted on $\mathcal{D}$, is strictly per-anchor point-in-time (PIT) valid if $f(\mathcal{D}, e_i, t_i) = f(\mathcal{D}_{\le t_i}, e_i, t_i)$ holds identically for every anchor $(e_i, t_i)$ under arbitrary perturbations to all rows with $\tau > t_i$.
+
+\paragraph{Adaptive Discovery with Online FDR Control}
+Across $R_{\mathrm{eff}}$ adaptive rounds, a discovery policy proposes up to $C$ candidates per round based on observed history $\mathcal{H}_{r-1}$, plus $C_{\mathrm{null}}$ control nulls during synthetic audits ($C_{\mathrm{null}}{=}0$ in deployment; horizon $M_{\max} = \max(10, R_{\mathrm{eff}}(C + C_{\mathrm{null}}))$). Define the conditional pairwise exchangeability null $H_0^{\mathrm{pair}}(f_k)$ (Assumption~\ref{assump:exch}). Writing $\mathcal{R}_{\mathrm{final}} = \mathcal{F}_{\mathrm{final}} \setminus \mathcal{F}_{\mathrm{base}}$ for admitted features and $\mathcal{H}_0$ for true null candidates satisfying $H_0^{\mathrm{pair}}$, we seek to maximize held-out predictive quality on $\mathcal{I}_{\mathrm{test}}$ subject to three requirements: 100\% per-anchor PIT validity, finite-sample online adaptive FDR control
+\begin{equation}
+\label{eq:fdr_def}
+\mathrm{FDR}_{\mathrm{online}} \triangleq \mathbb{E}\!\left[\frac{|\mathcal{R}_{\mathrm{final}} \cap \mathcal{H}_0|}{\max(|\mathcal{R}_{\mathrm{final}}|, 1)}\right] \le \alpha
+\end{equation}
+under arbitrary adaptive LLM dependence (with explicit total-variation departure bounds when pairwise exchangeability is only approximate), while keeping LLM API calls $O(R_{\mathrm{eff}})$ regardless of row count $N$.
+
+\section{The CHRONO-RSI Framework}
+\label{sec:method}
+
+Figure~\ref{fig:arch} summarizes \textsc{CHRONO-RSI} (Algorithm~1), linking PIT relational compilation to orthogonalized paired-swap verification, exact calibrated e-BH gating, and cross-database template reuse.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.87\textwidth]{figures/fig0_method_arch.pdf}
+    \caption{Architecture of \textsc{CHRONO-RSI}. Top: dual-loop discovery pairs scalar recursive feedback with typed PIT DuckDB compilation, fresh-cohort verification, and cross-DB distillation. Bottom (1--2): the Orthogonalized Margin-Matched Paired-Swap Probe (Prop.~\ref{prop:suff_robust}, Lem.~\ref{lem:frozen_probe}) and exact Wang--Ramdas step-calibrated deferred-pool e-BH / anytime betting (Thms.~\ref{thm:eprocess}--\ref{thm:ebh}) control online adaptive FDR.}
+    \label{fig:arch}
+\end{figure*}
+
+\subsection{Typed PIT Relational Algebra \& Pre-Gate Auditing}
+\label{sec:dsl}
+
+\textsc{CHRONO-RSI} automatically profiles all valid 1-hop and 2-hop foreign-key join paths $\mathcal{P}(\mathcal{D}_{\le t_{\mathrm{val}}})$ and constrains LLM proposals to JSON ASTs over a compact \textbf{10-operator temporal grammar} $\mathcal{G}$:
+(i)~\emph{Aggregation and Decay} via \texttt{WindowAgg} (\texttt{count}, \texttt{sum}, \texttt{mean}, \texttt{std}, \texttt{min}, \texttt{max}, \texttt{median}, \texttt{q90}, \texttt{share\_match}) and \texttt{ExpDecayAgg} with half-life $\tau_{1/2}$;
+(ii)~\emph{Temporal Dynamics} via \texttt{BurstRatio} (short vs.\ long window), \texttt{LagDiff}, \texttt{TemporalSlope}, and \texttt{LastKStats};
+(iii)~\emph{Cadence and Context} via \texttt{RecencyStats} (\texttt{days\_since\_}\allowbreak\texttt{last}, \texttt{inter\_}\allowbreak\texttt{arrival\_cv}, \texttt{event\_rate}), \texttt{DiversityStats} (\texttt{distinct\_}\allowbreak\texttt{count}, \texttt{shannon\_}\allowbreak\texttt{entropy}, \texttt{top1\_share}), and \texttt{PeerRelative} (contemporaneous cohort $z$-score or ratio); and
+(iv)~\emph{Composition and Causal Text} via \texttt{CompositeOp} over admitted features plus an optional expanding-checkpoint \texttt{TextSemantic} operator for text-rich tables.
+
+\paragraph{Pre-Registered Calendar \textup{\texttt{TextSemantic}}}
+Fitting a single TF-IDF/SVD model or quantile cutpoints across full timestamps leaks future vocabulary or arrival density. Instead, our compiler defines $K{=}5$ \emph{pre-registered calendar checkpoints} $c_1 < \dots < c_K$ solely from split dates $(t_{\mathrm{val}}, t_{\mathrm{test}})$ with stride $\Delta_c = \max(90\text{d}, t_{\mathrm{test}} - t_{\mathrm{val}})$. Each $c_k$ fits deterministic TF-IDF (512 terms) and 4-D TruncatedSVD~\cite{deerwester1990lsi} strictly on $\tau \le c_k$; each anchor $(e_i, t_i)$ reads only checkpoint $k^*(t_i) = \max\{k : c_k \le t_i\}$ joined on $\tau \le t_i$, preserving bit-for-bit PIT invariance (Appendix~\ref{app:proof_thm1}).
+
+\paragraph{Exposed-Cohort Pre-Gate Filtering}
+Every compiled DuckDB CTE injects \texttt{fact.ts <=}\allowbreak\texttt{ anchor.\_\_cutoff\_ts} at every join hop. Before touching fresh cohort $\mathcal{E}_r$, two $\mathcal{H}_{r-1}$-measurable filters run strictly on $\mathcal{E}_0 \cup \mathcal{E}_{<r}$:
+(1)~our \textbf{3-way structural counterfactual PIT auditor} perturbs all rows with $\tau > t_{\mathrm{mid}}$ by corrupting values/text (\texttt{-999999.0}), shifting timestamps (+37d), deleting 50\% and inserting 20\% synthetic future rows (+193d), refits all checkpoints/SVD from scratch, and rejects any feature with $\max_i |v_i^{\mathrm{orig}} - v_i^{\mathrm{cf}}| > 10^{-6}$; and
+(2)~collinearity pruning drops near-duplicates ($|r| > 0.99$ on $\mathcal{E}_0 \cup \mathcal{E}_{<r}$). Because both filters are $\mathcal{H}_{r-1}$-measurable, every e-BH selection is admitted unconditionally.
+
+\subsection{Entity-Cohort Firewall \& Orthogonalized Probe}
+\label{sec:firewall}
+
+\paragraph{Strictly Causal Entity-Cohort Filtration}
+Before reading labels, \textsc{CHRONO-RSI} hashes unique entities $e \in \mathcal{E}_{\mathrm{dev}}$ via $\mathrm{MD5}(\mathrm{seed}\,\|\,e)$ into $1{+}R_{\mathrm{eff}}$ disjoint cohorts $\mathcal{E}_{\mathrm{dev}} = \mathcal{E}_0 \sqcup \mathcal{E}_1 \sqcup \cdots \sqcup \mathcal{E}_{R_{\mathrm{eff}}}$, where $\mathcal{E}_0$ ($\approx 25\%$) is a warm-start core never tested and $\mathcal{E}_1, \dots, \mathcal{E}_{R_{\mathrm{eff}}}$ are fresh verification cohorts. Define the stage-$r$ causal filtration
+\begin{equation}
+\label{eq:filtration}
+\mathcal{H}_{r-1} \triangleq \sigma\!\left(\mathcal{D}_{\mathrm{schema}}, \; \{(X_e, Y_e) : e \in \mathcal{E}_0 \cup \mathcal{E}_{<r}\}, \; \xi_{1:r}\right),
+\end{equation}
+excluding both covariates and labels of $\mathcal{E}_{\ge r}$. Three invariants enforce strict measurability: scalar feedback computes exposed fold scores on $\mathcal{E}_0 \cup \mathcal{E}_{<r}$; every base model, orthogonalizer, 1-D adapter, and 12\% early-stopping split excludes $\mathcal{E}_{\ge r}$; and pre-gate audits run strictly on $\mathcal{E}_0 \cup \mathcal{E}_{<r}$. After round-$r$ e-BH finishes on $\mathcal{E}_r$, cohort $\mathcal{E}_r$ permanently retires into $\mathcal{H}_r$.
+
+\paragraph{Orthogonalized Margin-Matched Paired-Swap Probe}
+Fresh cohorts alone fail in two ways: full GBDT retraining on $[X_{\mathrm{base}}, f_i]$ induces a \emph{retraining regularization artifact} (Table~\ref{tab:fdr_audit_v7}a), while naive paired swapping of raw $f_i$ fails whenever a conditional null $F = \phi(X_{\mathrm{base}}) + \eta$ ($Y \perp F \mid X_{\mathrm{base}}$) depends linearly or nonlinearly on base features so that $\phi(X_{\mathrm{base},a_p}) \neq \phi(X_{\mathrm{base},b_p})$~\cite{berrett2020cpt}.
+
+Our \textbf{Orthogonalized Margin-Matched Paired-Swap Probe} resolves both failure modes. On each fold $m$, we fit $\hat{m}_{\mathrm{base}}^{(m)}$ once on $\mathcal{E}_0 \cup \mathcal{E}_{<r}$ and freeze margins $z_{b,j}$. Using exposed covariates $(X_{\mathcal{F}_{r-1}}, f_i)$ on $\mathcal{E}_{<r}$ alone (zero $\mathcal{E}_r$ or label access), we fit a two-stage $\mathcal{H}_{r-1}$-orthogonalizer $\hat{g}_i^{(m)}$ (Ridge followed by depth-3 LightGBM on the linear residual~\cite{chernozhukov2018dml}), form $f_i^\perp = f_i - \hat{g}_i^{(m)}(X_{\mathcal{F}_{r-1}})$ (preserving \texttt{NaN}), and fit a 1-D L2-regularized adapter $h_i^{(m)}(f_i^\perp)$ on $\mathcal{E}_{<r}$. Using only anchor keys, fold memberships, and $\sigma(\mathcal{H}_{r-1}, \mathbf{X}_{\mathrm{base},\mathcal{E}_r})$-measurable prognostic margins $\bar{z}_{b,e} = \frac{1}{|I_e|}\sum_{j \in I_e} z_{b,j}$~\cite{hansen2008prognostic} (zero $\mathbf{Y}_{\mathcal{E}_r}$ or $f_{i,\mathcal{E}_r}$), we stratify $\mathcal{E}_r$ by fold signature, sort by $(\mathrm{round}(\bar{z}_{b,e}, 6), \mathrm{MD5}(\text{seed}\,\|\,\text{``pair''}\,\|\,e))$, and form $P$ disjoint adjacent pairs $(a_p, b_p)$ with a fair deterministic flip, ordered chronologically. For pair $p = (a_p, b_p)$ with same-fold anchors $\{(j_s, k_s)\}_{s=1}^{L_p}$ and outputs $u_{j_s} = h_i^{(m_s)}(f_i^\perp(x_{j_s}))$, we evaluate
+\begin{equation}
+\label{eq:paired_swap}
+\begin{aligned}
+D_p \triangleq \sum_{s=1}^{L_p}\Big[
+&\ell(y_{j_s}, z_{b,j_s} + u_{k_s}) - \ell(y_{j_s}, z_{b,j_s} + u_{j_s}) \\
+&+ \ell(y_{k_s}, z_{b,k_s} + u_{j_s}) - \ell(y_{k_s}, z_{b,k_s} + u_{k_s})\Big]
+\end{aligned}
+\end{equation}
+under globally convex, unclipped losses: log-odds log-loss $\ell(y, z) = \log(1{+}e^z) - yz$ for classification and $\delta_m$-Lipschitz Huber loss~\cite{huber1964robust} ($\mathcal{H}_{r-1}$-measurable $\delta_m > 0$) for regression.
+
+\begin{assumption}[Conditional Pairwise Feature Exchangeability]
+\label{assump:exch}
+Let $\mathcal{U}_r \triangleq \sigma(\mathcal{H}_{r-1}, \mathbf{X}_{\mathrm{base},\mathcal{E}_r}, \mathbf{Y}_{\mathcal{E}_r}, \{\{\mathbf{f}_{i,a_t}^\perp, \mathbf{f}_{i,b_t}^\perp\}\}_{t=1}^P)$ denote the unordered innovation configuration of $\mathcal{E}_r$, and let $\epsilon_p \in \{-1, +1\}$ assign pair $p$ to $(a_p, b_p)$ vs.\ $(b_p, a_p)$. Under $H_0^{\mathrm{pair}}(f_i)$, for each $p = 1, \dots, P$ and $\mathcal{G}_{r,p-1}^+ \triangleq \sigma(\mathcal{U}_r, \epsilon_{1:p-1})$, $\Pr_{H_0^{\mathrm{pair}}}(\epsilon_p = +1 \mid \mathcal{G}_{r,p-1}^+) = \tfrac{1}{2}$.
+\end{assumption}
+
+\begin{proposition}[Sufficient Conditions \& TV Departure Bound]
+\label{prop:suff_robust}
+\textbf{(a)} Assumption~\ref{assump:exch} holds identically whenever under $H_0^{\mathrm{pair}}$: (i) $(f_{i,a_p}^\perp, f_{i,b_p}^\perp) \perp \mathbf{Y}_{\mathcal{E}_r} \mid (\mathcal{H}_{r-1}, \mathbf{X}_{\mathrm{base},\mathcal{E}_r})$, (ii) paired entities share the same conditional innovation law $P(f_{i,a_p}^\perp \mid \mathcal{H}_{r-1}, X_{\mathrm{base},a_p}) = P(f_{i,b_p}^\perp \mid \mathcal{H}_{r-1}, X_{\mathrm{base},b_p})$ with independent draws within the pair, and (iii) pair assignments are conditionally independent across $p$ given $(\mathcal{H}_{r-1}, \mathbf{X}_{\mathrm{base},\mathcal{E}_r}, \mathbf{Y}_{\mathcal{E}_r})$.
+\textbf{(b)} If imperfect orthogonalization or shared relational neighbors leave swap bias $|\Pr(\epsilon_p{=}+1 \mid \mathcal{G}_{r,p-1}^+) - \tfrac{1}{2}| \le \delta_p$, then the randomization $p$-value satisfies $\Pr(p_i^{\mathrm{rand}} \le u \mid \mathcal{U}_r) \le u + 2\sum_{p=1}^P \delta_p$ and anytime betting wealth satisfies $\mathbb{E}[W_{P,q} \mid \mathcal{U}_r] \le \exp(2\sum_{p=1}^P \delta_p \eta_{p,q}|D_p|)$.
+\end{proposition}
+
+Proposition~\ref{prop:suff_robust} makes Assumption~\ref{assump:exch}'s scope explicit: it holds exactly under arbitrary label drift and independent additive shocks, holds closely under linear/nonlinear base-correlated nulls after orthogonalization and margin matching, and degrades smoothly with $\sum_p \delta_p$ under shared-neighbor hub coupling (Table~\ref{tab:fdr_audit_v7}b).
+
+\begin{lemma}[Exact Anti-Symmetry \& Swap-Invariant $|D_p|$]
+\label{lem:frozen_probe}
+Under filtration~\eqref{eq:filtration} and Assumption~\ref{assump:exch}, swapping $\mathbf{u}_{a_p} \leftrightarrow \mathbf{u}_{b_p}$ maps $D_p \mapsto -D_p$ and leaves the exact magnitude $|D_p| \in \mathcal{U}_r$ invariant. Hence $\mathbb{E}_{H_0^{\mathrm{pair}}}[D_p \mid \mathcal{G}_{r,p-1}^+] = 0$ for every pair $p = 1, \dots, P$ with zero centering or convexity approximations.
+\end{lemma}
+
+Remark~\ref{rem:null_semantics} (Appendix~\ref{app:power_floor}) connects $H_0^{\mathrm{pair}}$ directly to predictive risk: expanding Eq.~\eqref{eq:paired_swap} shows $D_p = \sum_s (u_{j_s}-u_{k_s})(r_{j_s}-r_{k_s}) + O((u_{j_s}-u_{k_s})^2)$, so rejecting $H_0^{\mathrm{pair}}$ rejects $Y \perp F_i \mid X_{\mathrm{base}}$ and certifies strictly negative first-order directional risk derivative around frozen $z_b$ (while full downstream retraining generalization is verified on held-out test splits).
+
+\subsection{Exact Calibrated e-BH \& Anytime Betting}
+\label{sec:martingale}
+
+Conditional on $\mathcal{U}_r$, Lemma~\ref{lem:frozen_probe} renders $T_{\mathrm{obs}} = \sum_{p=1}^P D_p$ exactly exchangeable under $H_0^{\mathrm{pair}}$ with $B{=}19{,}999$ Monte Carlo Rademacher sign flips $T^{(b)} = \sum_{p=1}^P \tilde{\epsilon}_p^{(b)}|D_p|$, yielding the finite-sample super-uniform randomization $p$-value~\cite{phipson2010permutation}
+\begin{equation}
+\label{eq:p_rand}
+p_i^{\mathrm{rand}} \triangleq \frac{1 + \sum_{b=1}^B \mathbb{I}\{T^{(b)} \ge T_{\mathrm{obs}}\}}{B + 1}, \quad \Pr_{H_0^{\mathrm{pair}}}\!\left(p_i^{\mathrm{rand}} \le u \mid \mathcal{U}_r\right) \le u.
+\end{equation}
+To combine exact randomization power with arbitrary-dependence online e-BH, \textsc{CHRONO-RSI} converts $p_i^{\mathrm{rand}}$ into an exact \textbf{Wang--Ramdas step-calibrated e-value}~\cite{wang2022ebh} with $\mathcal{H}_{r-1}$-measurable MDL weight $w_i = 2^{-\gamma_{\mathrm{mdl}}\mathrm{MDL}(f_i)} \in (0, 1]$~\cite{rissanen1978mdl} and harmonic number $H_M = \sum_{j=1}^M \frac{1}{j}$ ($M{=}M_{\max}$):
+\begin{equation}
+\label{eq:e_calibrated}
+\begin{aligned}
+E_i^{\mathrm{cal,MDL}} \triangleq \mathbb{I}\{\text{stable}(i)\} \cdot \max\Big(\{0\} \cup \Big\{&\tfrac{M}{\alpha k} : p_i^{\mathrm{rand}} \le w_i \tfrac{\alpha k}{M H_M}, \\
+&k \in \{1, \dots, M\}\Big\}\Big).
+\end{aligned}
+\end{equation}
+When anytime stopping over streaming pairs is desired, \textsc{CHRONO-RSI-Bet} uses exact swap-invariant magnitudes $|D_p| \in \mathcal{U}_r$ with causal running RMS $\hat{\sigma}_{|D|,p-1}$ and predictable stakes $\eta_{p,q} = \min(c_q/\hat{\sigma}_{|D|,p-1}, 0.90/|D_p|)$ over 16 log-spaced $c_q \in [0.02, 1.80]$ to form $E_i^{\mathrm{bet}} = \mathbb{I}\{\text{stable}(i)\}w_i \frac{1}{16}\sum_q \prod_p (1 + \eta_{p,q} D_p)$~\cite{waudbysmith2024betting,ramdas2023savi}.
+
+\begin{theorem}[Exact Calibrated \& Anytime E-Values]
+\label{thm:eprocess}
+Under filtration~\eqref{eq:filtration} and Assumption~\ref{assump:exch}, let $T_{\alpha,M}(x) = \max(\{0\} \cup \{M/(\alpha k) \le x\})$ denote the e-BH truncation operator~\cite{wang2022ebh}. For every $f_i \in \mathcal{H}_0$ on $\mathcal{E}_r$: \textbf{(a)} $\mathbb{E}_{H_0^{\mathrm{pair}}}[T_{\alpha,M}(E_i^{\mathrm{cal,MDL}}) \mid \mathcal{H}_{r-1}] \le w_i \le 1$ with zero empirical boost tuning; and \textbf{(b)} $W_{p,q} = \prod_{t=1}^p (1 + \eta_{t,q} D_t)$ is a nonnegative exact martingale satisfying $\mathbb{E}_{H_0^{\mathrm{pair}}}[T_{\alpha,M}(E_i^{\mathrm{bet}}) \mid \mathcal{H}_{r-1}] \le \mathbb{E}[E_i^{\mathrm{bet}} \mid \mathcal{H}_{r-1}] \le w_i \le 1$ at any stopping pair $\tau \le P$.
+\end{theorem}
+
+Single-pass rules such as e-LOND~\cite{xu2024elond} discard moderate early signals before the discovery budget grows. \textsc{CHRONO-RSI} instead retains evaluated candidates in a deferred pool $\mathcal{U}_r$ and runs \textbf{deferred-pool e-BH}~\cite{wang2022ebh} at each stage $r$. Sorting $\mathcal{U}_r$ by $E_{(1)} \ge \cdots \ge E_{(|\mathcal{U}_r|)}$, we compute
+\begin{equation}
+\label{eq:deferred_ebh}
+k^* = \max\!\left\{k \in \{1,\dots,|\mathcal{U}_r|\} : E_{(k)} \ge \frac{M_{\max}}{\alpha (R_{r-1} + k)}\right\}
+\end{equation}
+and admit all $k^*$ candidates unconditionally.
+
+\begin{theorem}[Exact Online Adaptive FDR Control]
+\label{thm:ebh}
+Let $f_1, \dots, f_M$ ($M \le M_{\max}$) be adaptively proposed candidates whose null indices satisfy Theorem~\ref{thm:eprocess}. Under arbitrary adaptive LLM dependence and stopping rules, Eq.~\eqref{eq:deferred_ebh} with unconditional admission guarantees $\mathrm{FDR}_{\mathrm{online}} \le \alpha$.
+\end{theorem}
+
+\begin{proposition}[$\mathcal{F}_0$-Measurable Adaptive Budgeting]
+\label{prop:budget}
+Pre-registering $C = \mathrm{clip}(\lfloor C_{\max}\sqrt{N_{\mathrm{dev}}/N_{\mathrm{ref}}}\rfloor, C_{\min}, C_{\max})$ and $R_{\mathrm{eff}} = \mathrm{clip}(\lfloor N_{\mathrm{ent}}/60\rfloor, 2, R_{\max})$ solely from anchor counts $(N_{\mathrm{dev}}, N_{\mathrm{ent}})$, with $M_{\max} = \max(10, R_{\mathrm{eff}}(C{+}C_{\mathrm{null}}))$ ($C_{\min}{=}2$, $C_{\max}{=}6$, $N_{\mathrm{ref}}{=}20\text{K}$, $R_{\max}{=}6$), preserves Theorems~\ref{thm:eprocess}--\ref{thm:ebh}.
+\end{proposition}
+
+Complete proofs of Lemma~\ref{lem:frozen_probe}, Propositions~\ref{prop:suff_robust}--\ref{prop:budget}, Theorems~\ref{thm:eprocess}--\ref{thm:ebh}, null-hypothesis semantics (Remark~\ref{rem:null_semantics}), and pair-scaling analysis (Remark~\ref{rem:power_approx}) appear in Appendix~\ref{app:proofs}.
+
+\subsection{Scalar Recursive Feedback \& Cross-DB Transfer}
+\label{sec:meta}
+
+In the \emph{inner loop}, \textsc{CHRONO-RSI} feeds strictly causal scalar walk-forward metrics on $\mathcal{E}_0 \cup \mathcal{E}_{<r}$ together with admitted and rejected operator histories to the LLM mutator. As our 3-seed ablations confirm (Section~\ref{sec:ablations}), this lean scalar loop outperforms both open-loop search (\texttt{NoFeedback}) and heavier depth-3 CART slice trees (\texttt{CartProfile}), so we remove CART trees from the default architecture. In the \emph{outer loop}, survivors $\mathcal{R}_{\mathrm{final}}$ are anti-unified~\cite{plotkin1970antiunification} into polymorphic templates $(\text{op}, \text{agg}, \text{hops}, \text{window}, \text{role})$ stored in library $\mathcal{M}_t$ with cross-DB survival counts. On an unseen database $\mathcal{D}'$, strict LODO transfer instantiates $C$ templates from $\mathcal{M}_t \setminus \{\mathcal{D}'\}$ at Round~0.5 (0 LLM calls), followed by $R_{\mathrm{eff}}{-}1$ LLM rounds at matched budget $M_{\max}$ (Algorithm~1), comparing \texttt{Fixed-Heuristic} (5 static motifs), \texttt{Freq-Reuse} (survival-frequency ranking with flexible schema binding), and \texttt{Anti-Unified} (strict role-tag matching).
+
+\begin{figure}[t]
+\footnotesize
+\hrule height 0.9pt
+\vspace{2pt}
+\noindent\textbf{Algorithm 1: \textsc{CHRONO-RSI}}
+\vspace{1.5pt}
+\hrule height 0.4pt
+\vspace{2pt}
+\noindent\textbf{Input:} Database $\mathcal{D}$, anchors $\mathcal{I}_{\mathrm{dev}}$, $\alpha{=}0.15$, $\gamma_{\mathrm{mdl}}{=}0.08$, library $\mathcal{M}$.
+\begin{enumerate}[leftmargin=1.35em,topsep=1.5pt,itemsep=0.5pt]
+    \item Profile PIT schema $\mathcal{P}(\mathcal{D}_{\le t_{\mathrm{val}}})$; set $(C, R_{\mathrm{eff}}, M_{\max})$ from $(N_{\mathrm{dev}}, N_{\mathrm{ent}})$ (Prop.~\ref{prop:budget}).
+    \item Hash $\mathcal{E}_{\mathrm{dev}} = \mathcal{E}_0 \sqcup \mathcal{E}_1 \sqcup \cdots \sqcup \mathcal{E}_{R_{\mathrm{eff}}}$; initialize $\mathcal{E}_{\mathrm{exp}} \leftarrow \mathcal{E}_0$, $\mathcal{U} \leftarrow \emptyset$.
+    \item \textbf{for} stage $r = 1, \dots, R_{\mathrm{eff}}$ \textbf{do}
+    \item \quad \textbf{if} $r{=}1$ and $\mathcal{M} \neq \emptyset$ \textbf{then} instantiate $C$ LODO templates (0 LLM calls);
+    \item \quad \textbf{else} compute scalar fold feedback on $\mathcal{E}_{\mathrm{exp}}$ and prompt LLM $(\mathcal{P}, \mathcal{H}_{r-1})$.
+    \item \quad Compile PIT DuckDB SQL (\texttt{ts <= \_\_cutoff\_ts}); filter on $\mathcal{E}_{\mathrm{exp}}$ alone:
+    \item \qquad (i) 3-way structural PIT audit ($\max|\Delta|{=}0$); (ii) collinearity ($|r|{>}0.99$).
+    \item \quad Fit frozen $\hat{m}_{\mathrm{base}}^{(m)}$, orthogonalizer $\hat{g}_i^{(m)}$, and 1-D $h_i^{(m)}$ on $\mathcal{E}_{\mathrm{exp}}$; form same-fold base-margin-matched pairs $(a_p, b_p) \subset \mathcal{E}_r$.
+    \item \quad Compute paired-swap $D_p$ (Lem.~\ref{lem:frozen_probe}), exact $p_i^{\mathrm{rand}}$ (Eq.~\ref{eq:p_rand}), and step-calibrated $E_i^{\mathrm{cal,MDL}}$ (Eq.~\ref{eq:e_calibrated}, Thm.~\ref{thm:eprocess}).
+    \item \quad Select $k^*$ via deferred-pool e-BH (Eq.~\ref{eq:deferred_ebh}, Thm.~\ref{thm:ebh}); admit all $k^*$.
+    \item \quad Retire $\mathcal{E}_r$: $\mathcal{E}_{\mathrm{exp}} \leftarrow \mathcal{E}_{\mathrm{exp}} \cup \mathcal{E}_r$; update $\mathcal{H}_r$.
+    \item \textbf{end for}; distill $\mathcal{R}_{\mathrm{final}}$ into cross-DB templates $\rightarrow \mathcal{M}$.
+\end{enumerate}
+\vspace{1pt}
+\hrule height 0.9pt
+\end{figure}
+
+\section{Experiments}
+\label{sec:experiments}
+
+\input{tables/tab2_fdr_audit_v7}
+
+We evaluate \textsc{CHRONO-RSI} through \textbf{4,359 verified runs} (4,193 unified v10 runs across twelve suites plus 166 legacy reference, timing, and scaling runs; Appendix~\ref{app:repro}) on RTX~3090 GPUs across \textbf{16 RelBench v1/v2 tasks}~\cite{robinson2024relbench,gu2026relbenchv2}: 9 binary (ROC-AUC$\uparrow$) and 7 regression (MAE$\downarrow$) benchmarks across \textbf{6 industries} and \textbf{80.6M+ rows} (\texttt{rel-f1}, \texttt{rel-event}, \texttt{rel-trial}, \texttt{rel-hm}, \texttt{rel-arxiv}, \texttt{rel-stack}; Appendix~\ref{app:datasets}). All v10 baselines (\texttt{Raw}, \texttt{1-Hop}, \texttt{DFS-2Hop}, \texttt{DFS-Gated}, \texttt{Random-DSL}, \texttt{Valid-Rand-Bonf}) and \textsc{CHRONO-RSI} variants share one deterministic container (CPU CatBoost yielding \textbf{0/160 Raw vs.\ 0-feature discrepancies}; default $\alpha{=}0.15$, $\gamma_{\mathrm{mdl}}{=}0.08$, \texttt{qwen3.7-plus}, 3 seeds each on LightGBM, CatBoost, XGBoost, and MLP), answering online FDR and hard nulls (\textbf{RQ1}), 16-task accuracy (\textbf{RQ2}), LODO transfer (\textbf{RQ3}), 3-seed ablations (\textbf{RQ4}), and efficiency and stability (\textbf{RQ5}).
+
+\subsection{RQ1: Online FDR, Hard Nulls \& Ground Truth}
+\label{sec:exp_fdr}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.81\textwidth]{figures/fig1_fdr_and_drift_v7.pdf}
+    \caption{Safety and power audits across 8 RelBench tasks ($\alpha{=}15\%$): (a) 4-family Hard Conditional-Null FWER (40 trials/family; Plain v9 breaches up to 37.5\%, while v10 Orth+Match cuts linear/nonlinear breaches to 0/40), (b) Semi-Synthetic Known Ground-Truth True FDP vs.\ True Recall, and (c) 80-trial Pure All-Null FWER (95\% Wilson CIs).}
+    \label{fig:fdr_audit}
+\end{figure*}
+
+\input{tables/tab1_main_16tasks}
+
+We stress-test error control across \textbf{3,816 unified v10 audit runs} spanning 8 RelBench tasks ($\alpha{=}15\%$) and five regimes (Tables~\ref{tab:fdr_audit_v7} and \ref{tab:semisynth_gt}, Figure~\ref{fig:fdr_audit}, Appendix~\ref{app:fdr_pertask}): (A)~\textbf{Pure All-Null} (80 trials $\times$ 10 gates, 95\% Wilson CIs); (B)~\textbf{4-Family Hard Conditional-Nulls} (40 trials/family $\times$ 7 gates $=$ 1,120 runs) under linear ($F{=}Z{+}\eta$), nonlinear ($F{=}\phi(Z){+}\eta$), 1-hop \texttt{shared\_neighbor}, and 25$\times$ heteroscedastic noise; (C)~\textbf{Semi-Synthetic Ground Truth} (24 trials $\times$ 9 gates, 6 planted true features $+$ 30 hard nulls); (D)~\textbf{Mixed Live-LLM $+$ Null} (24 trials) and \textbf{Drift Stress} (16 runs/gate); and (E)~\textbf{5-$\alpha$ Pareto Sweep} ($\alpha \in [0.05, 0.35]$, 1,280 runs, Figure~\ref{fig:pareto_alpha}, Table~\ref{tab:app_pareto_alpha}).
+
+\paragraph{Pure All-Null \& Retraining Artifact (Table~\ref{tab:fdr_audit_v7}a, Fig.~\ref{fig:fdr_audit}c)}
+Ungated CAAFE (93.8\% [86.2, 97.3]) and WF-Greedy (60.0\% [49.0, 70.0]) collapse under global $H_0$, and \texttt{Naive Retrain e-BH} breaches $\alpha{=}15\%$ at \textbf{22.5\% [14.7, 32.8]} (18/80 trials, exact one-sided binomial $p{=}0.048$), confirming that entity firewalls alone fail under full tree retraining. Under our Orthogonalized Paired-Swap Probe, \textsc{CHRONO-RSI} and \textsc{CHRONO-RSI-Bet} both attain \textbf{0/80 (0.0\% [0.0, 4.6]\%, 0/2,200 nulls)}, while valid baseline \texttt{Valid-Rand-Bonf} (10.0\% [5.2, 18.5]) and \texttt{Batch BH (Orth-Swap)} (7.5\% [3.5, 15.4]) remain within $\alpha{=}15\%$ on pure nulls with noticeably wider upper tails.
+
+\paragraph{Hard Conditional Nulls: Plain v9 vs.\ v10 Orth+Match (Table~\ref{tab:fdr_audit_v7}b, Fig.~\ref{fig:fdr_audit}a)}
+Directly testing Proposition~\ref{prop:suff_robust}, unorthogonalized \texttt{Plain v9 Rand-Bonf} breaches $\alpha{=}15\%$ dramatically on linear (35.0\%, 14/40) and nonlinear (37.5\%, 15/40) correlated conditional nulls (23.8\% overall), and \texttt{Plain v9 Cal-eBH} breaches on linear nulls at 22.5\% (9/40). Enabling two-stage $\mathcal{H}_{r-1}$-orthogonalization and base-margin matching eliminates linear and nonlinear breaches completely: \textsc{CHRONO-RSI} drops both linear and nonlinear FWER to \textbf{0.0\% (0/40 each)}, holds \texttt{shared\_neighbor} to \textbf{2.5\% (1/40)} and \texttt{heteroscedastic} to \textbf{2.5\% (1/40)}, and achieves \textbf{1.2\%} overall FWER (\textsc{CHRONO-RSI-Bet}: \textbf{0.6\%}). By contrast, \texttt{Valid-Rand-Bonf} reaches 15.0\% on nonlinear nulls and breaches $\alpha$ at \textbf{17.5\% (7/40)} under real relational \texttt{shared\_neighbor} coupling (11.9\% overall).
+
+\paragraph{Semi-Synthetic Known Ground Truth, Mixed Search \& Pareto (Tables~\ref{tab:fdr_audit_v7}a, \ref{tab:semisynth_gt}, Fig.~\ref{fig:fdr_audit}b, Fig.~\ref{fig:pareto_alpha})}
+On the 24-trial semi-synthetic known ground-truth benchmark (6 true relational features $+$ 30 hard conditional nulls), \texttt{WF-Greedy} (64.7\% True FDP), \texttt{CAAFE} (47.2\%), \texttt{LORD++} (30.5\%), and unorthogonalized \texttt{Plain v9 Cal-eBH} (\textbf{22.9\%}) all breach $\alpha{=}15\%$. \textsc{CHRONO-RSI} cuts True FDP 16$\times$ to \textbf{1.4\%} while recovering \textbf{39.6\% True Recall} (47.5\% F1, \textbf{0.7010} Test AUC vs.\ 0.6458 Raw and 0.7201 Oracle), outperforming \texttt{Online e-LOND} (34.7\% Recall, 0.6985 AUC) and cutting FDP nearly in half vs.\ \texttt{Valid-Rand-Bonf} (2.6\% FDP, 41.7\% Recall, 0.7017 AUC). Under Mixed live-LLM $+$ pure-null search (24 trials, 660 nulls), \textsc{CHRONO-RSI} attains \textbf{1.0\% iFDP} with \textbf{2.67} non-injected features (+49.2\% over \texttt{e-LOND}'s 1.79) and \textbf{0.7853} WH AUC-6 (beating \texttt{Valid-Rand-Bonf}'s 0.7796 and \texttt{Batch BH-Paired}'s 0.7769), while holding \texttt{regime\_spurious} to \textbf{0.0\%} and achieving the lowest \texttt{val\_overfit} acceptance of all 10 gates at \textbf{26.7\%} (2.2$\times$ below CAAFE's 57.9\%). Across $\alpha \in [0.05, 0.35]$ (Appendix~\ref{app:fdr_pertask}), \textsc{CHRONO-RSI} holds 0.0\% All-Null FWER and 0.0\%--2.6\% Mixed iFDP at every threshold while admitting 39\%--49\% more features than \texttt{e-LOND} and beating its WH AUC-6 at 4/5 thresholds.
+
+\subsection{RQ2: Main 16-Task Benchmark \& 4-Backbone Transfer}
+\label{sec:main_exp}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.79\textwidth]{figures/fig3_meta_and_efficiency_v7.pdf}
+    \caption{(a) 6-task $\times$ 3-seed ($N{=}18$) paired-difference 95\% bootstrap CIs isolating each RSI component: \textsc{CHRONO-RSI} significantly beats \texttt{Random-DSL} (+8.0\%*) and open-loop \texttt{NoFeedback} (+7.8\%*), while \texttt{Freq-Reuse LODO} significantly lifts Round-1 gain (+10.0\%*). (b) Cross-backbone transfer across 4 model families on Warehouse-13 (unified v10 CPU CatBoost).}
+    \label{fig:sample_eff}
+\end{figure*}
+
+\input{tables/tab34_ablation_and_cost_v10}
+
+Table~\ref{tab:main_16tasks} and Figure~\ref{fig:sample_eff}b (full per-task CatBoost, XGBoost, and MLP matrices in Appendix~\ref{app:backbones}) reveal three core findings:
+\begin{itemize}[leftmargin=1.15em,topsep=1.5pt,itemsep=1pt]
+    \item \textbf{Warehouse-Scale Leadership ($N_{\mathrm{ent}} \ge 1\text{K}$, 13 Tasks).} Across all 13 enterprise warehouse tasks up to 44.8M rows, \textsc{CHRONO-RSI (Cold)} achieves \textbf{+28.97\%} mean LightGBM gain (\textbf{4.2} WH-13 / \textbf{3.5} All-16 features), \textsc{CHRONO-RSI (Meta)} achieves \textbf{+28.92\%} (4.6/3.9), and \textsc{CHRONO-RSI-Bet} achieves \textbf{+29.38\%} (3.1/2.5). All three surpass 42.8-feature \texttt{DFS-2Hop} (+28.20\%) using \textbf{9--17$\times$ fewer features}, beat budget-matched \texttt{DFS-Gated} (+26.55\%), \texttt{Valid-Rand-Bonf} (+27.51\%), and \texttt{1-Hop} (+24.48\%), and significantly outperform \texttt{Random-DSL} (+22.77\%, $p{=}0.0098$) and GPU HeteroGNNs (+11.87\%, $p{=}0.0005$). On 44.8M-row \texttt{user-ignore}, \textsc{CHRONO-RSI} reaches \textbf{0.8865} AUC with 2 features (vs.\ 0.8389 for 54-feature DFS-2Hop), while leading PIT-safe scores on \texttt{author-publication} (0.4899), \texttt{post-votes} (0.0636), and \texttt{site-success} (0.4114 Meta).
+    \item \textbf{All-16 Scope \& Abstention Accounting.} Across all 16 tasks, \textsc{CHRONO-RSI} reaches \textbf{+24.49\%} (Cold, 95\% CI [+11.9, +37.9]\%, $p{=}0.0022$ vs.\ Raw) and \textbf{+24.10\%} (Meta) with \textbf{16/16 non-loss} and \textbf{4/16 abstentions} at 0 features (\texttt{driver-dnf}, \texttt{driver-top3}, \texttt{user-repeat}, \texttt{study-outcome}), reflecting finite-pair conservatism (Remark~\ref{rem:power_approx}). \texttt{Valid-Rand-Bonf} leads All-16 (+27.78\%, 3/16 abstained) solely via 113-entity \texttt{driver-top3} (0.8668), whereas \textsc{CHRONO-RSI} beats it on Warehouse-13 across all four backbones without its 17.5\% shared-neighbor breach.
+    \item \textbf{4-Backbone Transfer (0/160 CatBoost Mismatches, Table~\ref{tab:cross_backbone_v7}).} Deterministic CPU CatBoost eliminates every Raw vs.\ 0-feature discrepancy. Probed with LightGBM alone, \textsc{CHRONO-RSI (Cold / Meta / Bet)} achieves \textbf{+27.10\% / +27.31\% / +27.36\%} WH-13 Mean-4 across LightGBM, CatBoost (+29.01\%/+29.16\%), XGBoost (+28.56\%/+28.57\%), and MLP (+21.85\%/+22.57\%), beating \texttt{DFS-2Hop} (+26.79\%), \texttt{DFS-Gated} (+25.42\%), \texttt{Valid-Rand-Bonf} (+25.34\%), and \texttt{Random-DSL} (+21.80\%).
+\end{itemize}
+
+\subsection{RQ3: Cross-Database LODO Template Transfer}
+\label{sec:lodo}
+
+Outer-loop distillation extracts \textbf{73 polymorphic templates} across eight families: \texttt{WindowAgg} (17), \texttt{RecencyStats} (16), \texttt{ExpDecayAgg} (15), \texttt{BurstRatio} (10), \texttt{DiversityStats} (6), \texttt{PeerRelative} (5), \texttt{LastKStats} (2), and \texttt{TemporalSlope} (2) (Table~\ref{tab:meta_lodo_v7}). At Round~0.5 (\textbf{0 LLM calls}), \texttt{Freq-Reuse} yields the top jump across 16 tasks (\textbf{+15.97\%} vs.\ +15.56\% \texttt{Anti-Unified} and +15.41\% \texttt{Fixed-}\allowbreak\texttt{Heuristic}), solving \texttt{user-ignore} (+67.2\%) and \texttt{item-sales} (+39.6\%) before any LLM call. Across R0--R6, all warm-starts lift AUDC over Cold (+18.31\%) to +21.13\% (\texttt{Anti-Unified}), +20.82\% (\texttt{Freq-Reuse}), and +20.44\% (\texttt{Fixed-Heuristic}) while cutting API spend 20\%. Across 6 tasks $\times$ 3 full-search seeds ($N{=}18$, Figure~\ref{fig:sample_eff}a), \texttt{Freq-Reuse} delivers a significant Round-1 gain of \textbf{+10.03\% [+1.60\%, +20.65\%]} over Cold (vs.\ +6.37\% [+0.52\%, +15.31\%] for \texttt{Fixed-Heuristic}) while matching Cold at convergence (46.32\% vs.\ 46.46\%) and beating \texttt{Fixed-Heuristic} (43.96\%); single-seed 16-task final scores match Cold (+24.10\% vs.\ +24.49\%), showing templates accelerate early discovery and cut cost.
+
+\subsection{RQ4: 3-Seed Ablations \& Calendar TextSemantic}
+\label{sec:ablations}
+
+Table~\ref{tab:ablations_v7} and Figure~\ref{fig:sample_eff}a isolate every component across 16 tasks and $N{=}18$ paired-difference CIs (Appendix~\ref{app:ablations}):
+(1)~\textbf{LLM vs.\ \texttt{Random-DSL}}: \textsc{CHRONO-RSI} wins significantly by \textbf{+8.05\% [+2.15\%, +16.06\%]} ($N{=}18$) and +6.20\% WH-13 ($p{=}0.0098$);
+(2)~\textbf{Scalar Feedback vs.\ Open-Loop}: removing feedback (\texttt{NoFeedback}) drops $N{=}18$ gain significantly by \textbf{-7.78\% [-17.95\%, -0.11\%]} (38.68\% vs.\ 46.46\%);
+(3)~\textbf{Simplifying CART Slices}: depth-3 CART trees (\texttt{CartProfile}) reduce $N{=}18$ gain by -1.97\% [-6.20\%, +1.53\%] and WH-13 by -2.37\% (+26.59\% vs.\ +28.97\%), validating our lean scalar default;
+(4)~\textbf{vs.\ Budget-Matched \texttt{DFS-Gated}}: \textsc{CHRONO-RSI} leads by +2.27\% [-0.48\%, +5.30\%] ($N{=}18$) and +2.42\% WH-13; and
+(5)~\textbf{MDL Priors}: MDL boosts WH-13 (+28.97\% vs.\ +28.23\% \texttt{NoMDL}) and WH-13 Mean-4 (+27.10\% vs.\ +26.33\%, Table~\ref{tab:cross_backbone_v7}).
+
+In \textbf{Table~\ref{tab:text_semantic_v10} and Figure~\ref{fig:text_scale}a (7 text tasks)}, \textbf{23/23 (100.0\%)} calendar \texttt{TextSemantic} audits pass 3-way perturbation ($\max|\Delta| \le 3.47{\times}10^{-17}$), lifting \texttt{paper-citation} ($0.8019 \to \mathbf{0.8142}$, +2.60\%), \texttt{author-publication} ($0.4899 \to \mathbf{0.4830}$, +1.20\%), and \texttt{item-sales} ($0.0361 \to \mathbf{0.0356}$, +0.71\%), while slot diversion lowers tabular-heavy schemas (-1.83\% mean), favoring selective prose activation.
+
+\subsection{RQ5: Efficiency, 44.8M Scaling \& Stability}
+\label{sec:robustness}
+
+Table~\ref{tab:system_cost_v7} and Appendices~\ref{app:backbones}--\ref{app:timing_cases} (Figure~\ref{fig:text_scale}b, Tables~\ref{tab:multillm_seeds}, \ref{tab:app_timing_16}, \ref{tab:case_studies}) summarize efficiency and stability:
+\begin{itemize}[leftmargin=1.15em,topsep=1.5pt,itemsep=1pt]
+    \item \textbf{API Cost \& Timing (Table~\ref{tab:system_cost_v7}).} Cold uses \textbf{5.8 calls} (24.6K tokens, \textbf{\$0.015/task}; Meta: \textbf{4.8 calls}, 20.6K tokens, \textbf{\$0.012/task}), spending 6.9s DuckDB, 22.0s audit, 21.3s probe, and \textbf{173.4s} total including 4-backbone 3-seed eval (Meta: \textbf{152.3s}), faster than CAAFE (222.2s) and \texttt{FreeForm-SQL*} (265.8s).
+    \item \textbf{44.8M-Row Scaling (Figure~\ref{fig:text_scale}b).} Vectorized DuckDB PIT scans scale from $10^4$ to $4.48{\times}10^7$ rows (\texttt{rel-event}) at \textbf{0.072--0.330s/op} inside \textbf{1.14\,GB RAM}, avoiding $O(N)$ LLM calls (\$4,124/DB).
+    \item \textbf{Multi-LLM \& 3-Seed Stability (Table~\ref{tab:multillm_seeds}).} Typed compilation holds 0.0\% crashes and 0.0\% leakage (vs.\ 26.9\%/13.7\% for FreeForm-SQL*). Five LLMs across three families span \textbf{0.7933--0.8196} mean AUC (vs.\ 0.5800 Raw), all solving \texttt{user-ignore} (0.8379--0.8895), led by \texttt{DeepSeek-V4-Pro} (0.8196) and \texttt{GLM-5.4} (0.8169). Full 3-seed runs yield tight stds of \textbf{0.0017--0.0065} (\texttt{engage}/\texttt{cite}/\texttt{churn}) and \textbf{0.0005} (\texttt{item-sales}).
+    \item \textbf{Auditable Operators (Table~\ref{tab:case_studies}).} Survivors compile to concise SQL with exact $p_i^{\mathrm{rand}}$ and $E_i^{\mathrm{cal}}$: \texttt{ExpDecayAgg}\allowbreak\texttt{(count, 30d)} on \texttt{user-ignore}, 2-hop \texttt{WindowAgg}\allowbreak\texttt{(share\_}\allowbreak\texttt{match, 730d)} on \texttt{site-success}, \texttt{ExpDecayAgg}\allowbreak\texttt{(sum, price)} on \texttt{user-churn}, \texttt{RecencyStats}\allowbreak\texttt{(days\_since\_}\allowbreak\texttt{last)} on \texttt{item-sales}, and causal \texttt{Text}\allowbreak\texttt{Semantic}\allowbreak\texttt{(svd0)} on \texttt{paper-citation}.
+\end{itemize}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented \textsc{CHRONO-RSI}, a training-free framework turning iterative LLM discovery on temporal relational databases into a leak-free, statistically safe self-improving compiler. Uniting a typed 10-operator DuckDB PIT algebra, calendar text checkpoints, 3-way exposed-cohort auditing, a causal entity firewall with an Orthogonalized Margin-Matched Paired-Swap Probe, Wang--Ramdas step-calibrated deferred-pool e-BH (plus anytime exact-$|D_p|$ betting), and scalar recursive feedback with cross-DB template transfer bridges finite-sample theory and production warehouses. Across 4,359 runs on 16 RelBench tasks up to 44.8M rows, \textsc{CHRONO-RSI} eliminates pure-null and correlated conditional-null breaches, beats 42.8-feature DFS-2Hop on warehouse tasks with 12$\times$ fewer features at \$0.012--\$0.015/task, and proves significant gains from LLM guidance, scalar feedback, and LODO warm-starting; extending pair-exchangeable tests to small panels ($N_{\mathrm{ent}}{<}500$) and dense shared-neighbor graphs remains future work.

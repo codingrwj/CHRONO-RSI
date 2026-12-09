@@ -1,0 +1,47 @@
+\begin{table*}[t]
+\centering
+\begin{minipage}[t]{0.495\textwidth}
+\centering
+\caption{Unified v10 component ablations (16 tasks, LGB norm.\ gain \%$\uparrow$) with 6-task $\times$ 3-seed ($N{=}18$) paired $\Delta$ [95\% CI] vs.\ \textsc{CHRONO-RSI}.}
+\label{tab:ablations_v7}
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.03}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+\rowcolor{secbg} Variant & R1\% & WH-13 & All-16 & Feats & 3-Seed $\Delta$ vs.\ CRSI \\
+\midrule
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Scalar)} & +16.5 & +28.97 & +24.49 & 3.50 & {\scriptsize \safecell{Ref (+46.5\%)}} \\
+CRSI-CartProfile (+CART) & +14.9 & +26.59 & +23.60 & 3.12 & {\scriptsize -2.0 [-6.2,+1.5]} \\
+CRSI-NoFeedback (Open-Loop) & +15.0 & +28.39 & +24.25 & 3.50 & {\scriptsize \alertcell{-7.8 [-17.9,-0.1]}} \\
+DFS-Gated (Same Budget) & +15.7 & +26.55 & +22.18 & 3.56 & {\scriptsize -2.3 [-5.3,+0.5]} \\
+Random-DSL (0 LLM Calls) & +12.5 & +22.77 & +19.64 & 3.25 & {\scriptsize \alertcell{-8.0 [-16.1,-2.2]}} \\
+\rowcolor{ourrow}\textbf{Freq-Reuse LODO (Meta)} & +20.2 & +28.92 & +24.10 & 3.88 & {\scriptsize -0.1 [-1.0,+0.7]} \\
+Fixed-Heuristic LODO & +20.8 & +29.14 & +23.68 & 4.06 & {\scriptsize -2.5 [-10.9,+2.6]} \\
+\bottomrule
+\end{tabular}%
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.490\textwidth}
+\centering
+\caption{System cost, reliability \& stage timing (16-task mean on RTX~3090; unified v10).}
+\label{tab:system_cost_v7}
+\setlength{\tabcolsep}{2.1pt}
+\renewcommand{\arraystretch}{1.03}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\rowcolor{secbg} Method & Calls & Cost & DB(s) & Aud(s) & Prb(s) & Tot(s) & Crash & Leak \\
+\midrule
+DFS-2Hop (Static) & 0.0 & \$0.000 & 12.9 & 0.0 & 0.7 & 27.2 & 0.0\% & 0.0\% \\
+DFS-Gated (v10) & 0.0 & \$0.000 & 8.6 & 38.3 & 19.4 & 86.3 & 0.0\% & 0.0\% \\
+GPU HeteroGNN & 0.0 & \$0.000 & 1.1 & 0.0 & 50.3 & 51.7 & 0.0\% & 0.0\% \\
+FreeForm-SQL* & 6.0 & \$0.016 & 65.0 & 153.5 & 43.8 & 265.8 & \alertcell{26.9\%} & \alertcell{13.7\%} \\
+CAAFE-Greedy & 6.0 & \$0.017 & 15.0 & 0.0 & 48.6 & 222.2 & 0.0\% & 0.0\% \\
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Cold)} & 5.8 & \$0.015 & 6.9 & 22.0 & 21.3 & 173.4 & \safecell{0.0\%} & \safecell{0.0\%} \\
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Meta)} & 4.8 & \$0.012 & 7.5 & 21.4 & 21.8 & 152.3 & \safecell{0.0\%} & \safecell{0.0\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{minipage}
+\end{table*}

@@ -1,0 +1,35 @@
+\begin{table*}[t]
+\centering
+\caption{Per-task wall-clock and stage timing breakdown (seconds) across all 16 RelBench tasks on RTX~3090 nodes under the unified v10 firewall.}
+\label{tab:app_timing_16}
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.01}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll>{\columncolor{ourrow}}r>{\columncolor{ourrow}}r>{\columncolor{ourrow}}r>{\columncolor{ourrow}}r>{\columncolor{ourrow}}rrrrr}
+\toprule
+ & & \multicolumn{5}{c}{\cellcolor{ourrow}\textbf{\textsc{CHRONO-RSI} (v10 Cold) Stage Breakdown}} & \multicolumn{4}{c}{Baseline Total Runtime (s)} \\
+\cmidrule(lr){3-7}\cmidrule(lr){8-11}
+Domain & Task & Calls & DuckDB (s) & Audit (s) & Probe (s) & Total (s) & DFS-2H & H-GNN & CAAFE & FreeSQL* \\
+\midrule
+Sports & \texttt{driver-dnf} & 6 & 1.6 & 2.3 & 7.5 & \textbf{93.1} & 9.0 & 8.4 & 180.0 & 52.3 \\
+Sports & \texttt{driver-top3} & 2 & 0.4 & 0.4 & 0.9 & \textbf{16.8} & 5.8 & 3.3 & 167.5 & 39.0 \\
+Sports & \texttt{driver-position} & 6 & 1.3 & 1.6 & 7.5 & \textbf{95.1} & 8.8 & 12.5 & 193.6 & 70.4 \\
+Social & \texttt{user-repeat} & 6 & 1.9 & 29.0 & 4.1 & \textbf{84.2} & 14.8 & 4.1 & 187.2 & 505.7 \\
+Social & \texttt{user-ignore} & 6 & 5.3 & 34.8 & 16.1 & \textbf{186.2} & 17.5 & 23.9 & 193.2 & 308.8 \\
+Social & \texttt{user-attendance} & 6 & 5.5 & 41.6 & 14.3 & \textbf{195.4} & 20.4 & 28.3 & 196.8 & 316.1 \\
+Clinical & \texttt{study-outcome} & 6 & 3.0 & 4.6 & 9.9 & \textbf{105.5} & 8.7 & 16.7 & 174.0 & 234.9 \\
+Clinical & \texttt{study-adverse} & 6 & 3.9 & 10.3 & 32.4 & \textbf{218.7} & 39.7 & 125.1 & 298.4 & 281.3 \\
+Clinical & \texttt{site-success} & 6 & 14.8 & 12.0 & 15.6 & \textbf{194.7} & 23.7 & 14.3 & 239.8 & 471.5 \\
+E-Comm & \texttt{user-churn} & 6 & 11.7 & 59.8 & 26.3 & \textbf{249.8} & 32.8 & 81.6 & 217.2 & 72.2 \\
+E-Comm & \texttt{item-sales} & 6 & 24.1 & 67.6 & 51.9 & \textbf{311.1} & 86.9 & 93.6 & 338.0 & 166.3 \\
+Academic & \texttt{paper-citation} & 6 & 7.2 & 5.3 & 21.2 & \textbf{184.4} & 26.9 & 22.9 & 239.7 & 465.9 \\
+Academic & \texttt{author-publication} & 6 & 3.6 & 3.4 & 13.4 & \textbf{160.6} & 12.4 & 28.2 & 204.3 & 339.9 \\
+Q\&A & \texttt{user-engagement} & 6 & 9.4 & 37.5 & 32.0 & \textbf{232.2} & 41.4 & 90.0 & 208.1 & 320.2 \\
+Q\&A & \texttt{user-badge} & 6 & 9.0 & 24.2 & 47.0 & \textbf{237.5} & 48.6 & 159.6 & 262.6 & 339.6 \\
+Q\&A & \texttt{post-votes} & 6 & 8.1 & 17.0 & 40.6 & \textbf{208.7} & 37.1 & 115.3 & 254.6 & 269.4 \\
+\midrule
+\multicolumn{2}{l}{\textbf{16-Task Mean}} & \textbf{5.8} & \textbf{6.9} & \textbf{22.0} & \textbf{21.3} & \textbf{173.4} & 27.2 & 51.7 & 222.2 & 265.8 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

@@ -1,0 +1,33 @@
+\begin{table*}[t]
+\centering
+\caption{Per-task component ablation breakdown across all 16 RelBench tasks (unified v10 firewall; 3-seed LightGBM ROC-AUC$\uparrow$ or MAE$\downarrow$), with admitted feature counts and mean MDL of \textsc{CHRONO-RSI}.}
+\label{tab:app_ablations_16}
+\setlength{\tabcolsep}{2.9pt}
+\renewcommand{\arraystretch}{1.01}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrrr>{\columncolor{ourrow}}rrr}
+\toprule
+Domain & Task (Metric) & Raw & DFS-Gtd & RandDSL & NoFeedb. & CartProf & NoMDL & RandBonf & CRSI-Bet & \textbf{CRSI} & Adm. & MDL \\
+\midrule
+Sports & \texttt{driver-dnf} (AUC) & 0.5438 & \second{0.5438} & \second{0.5438} & \second{0.5438} & \second{0.5438} & \best{0.5874} & \second{0.5438} & \second{0.5438} & \second{0.5438} & 0 & 0.00 \\
+Sports & \texttt{driver-top3} (AUC) & 0.5320 & \second{0.5320} & \second{0.5320} & \second{0.5320} & \second{0.5320} & \second{0.5320} & \best{0.8668} & \second{0.5320} & \second{0.5320} & 0 & 0.00 \\
+Sports & \texttt{driver-position} (MAE) & 4.1527 & 3.7474 & 3.3972 & 3.3709 & \best{2.8261} & \second{2.9456} & 3.5188 & 4.1527 & 3.5188 & 1 & 2.75 \\
+Social & \texttt{user-repeat} (AUC) & 0.6737 & 0.6737 & 0.6737 & 0.6737 & 0.6737 & 0.6737 & 0.6737 & 0.6737 & 0.6737 & 0 & 0.00 \\
+Social & \texttt{user-ignore} (AUC) & 0.6309 & 0.8617 & 0.7120 & 0.8152 & 0.7785 & 0.8394 & 0.8297 & \second{0.8827} & \best{0.8865} & 2 & 3.35 \\
+Social & \texttt{user-attendance} (MAE) & 0.2636 & 0.2636 & 0.2636 & 0.2625 & \best{0.2568} & 0.2614 & \second{0.2583} & \second{0.2583} & 0.2614 & 2 & 3.95 \\
+Clinical & \texttt{study-outcome} (AUC) & 0.7084 & 0.7084 & 0.7084 & 0.7084 & 0.7084 & 0.7084 & 0.7084 & 0.7084 & 0.7084 & 0 & 0.00 \\
+Clinical & \texttt{study-adverse} (MAE) & 44.1545 & 42.6099 & 44.1545 & 43.7599 & 42.4213 & \second{42.2997} & \best{42.0360} & 43.1323 & \second{42.2997} & 4 & 2.12 \\
+Clinical & \texttt{site-success} (MAE) & 0.4622 & 0.4580 & 0.4656 & \best{0.3749} & 0.4201 & 0.4088 & 0.4539 & \second{0.3777} & 0.4268 & 3 & 3.79 \\
+E-Comm & \texttt{user-churn} (AUC) & 0.5481 & 0.6813 & 0.6774 & \second{0.6859} & 0.6738 & 0.6788 & 0.6838 & 0.6857 & \best{0.6860} & 6 & 2.43 \\
+E-Comm & \texttt{item-sales} (MAE) & 0.0759 & 0.0486 & 0.0437 & \best{0.0351} & 0.0379 & 0.0369 & 0.0368 & 0.0371 & \second{0.0361} & 9 & 2.86 \\
+Academic & \texttt{paper-citation} (AUC) & 0.5258 & \best{0.8212} & 0.7774 & 0.8143 & \best{0.8213} & 0.8019 & 0.8109 & 0.8059 & 0.8019 & 5 & 2.11 \\
+Academic & \texttt{author-publication} (MAE) & 0.5769 & 0.5125 & 0.4956 & 0.4907 & \best{0.4900} & \best{0.4899} & 0.4932 & \best{0.4900} & \best{0.4899} & 4 & 2.53 \\
+Q\&A & \texttt{user-engagement} (AUC) & 0.6151 & \best{0.8906} & 0.8764 & 0.8834 & 0.8893 & 0.8889 & 0.8825 & 0.8855 & \second{0.8898} & 7 & 2.36 \\
+Q\&A & \texttt{user-badge} (AUC) & 0.5907 & 0.8491 & 0.8499 & 0.8506 & 0.8266 & \second{0.8514} & \best{0.8519} & 0.8373 & 0.8393 & 8 & 2.56 \\
+Q\&A & \texttt{post-votes} (MAE) & 0.0679 & 0.0648 & 0.0642 & 0.0640 & \second{0.0638} & 0.0642 & 0.0640 & 0.0646 & \best{0.0636} & 5 & 3.25 \\
+\midrule
+\multicolumn{2}{l}{\textbf{Mean Norm. Gain (All 16, \%)}$\uparrow$} & +0.00 & +22.18 & +19.64 & +24.25 & +23.60 & \second{+25.35} & \best{+27.78} & +23.87 & +24.49 & 3.50 & 2.84 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
