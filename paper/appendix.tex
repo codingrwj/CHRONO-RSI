@@ -292,7 +292,7 @@ Table~\ref{tab:case_studies} catalogs the highest-evidence verified PIT operator
 
 \begin{table*}[t]
 \centering
-\begin{minipage}[t]{0.49\textwidth}
+\begin{minipage}[t]{0.475\textwidth}
 \centering
 \caption{Complete fixed hyperparameter registry across \textsc{CHRONO-RSI} and all evaluated downstream model families.}
 \label{tab:app_hyperparams}
@@ -317,8 +317,29 @@ Table~\ref{tab:case_studies} catalogs the highest-evidence verified PIT operator
 \bottomrule
 \end{tabular}%
 }
+\vspace{10pt}
+\caption{Strictly target-blind source-only LODO library provenance per fold (zero target Cold runs read). Each source task with $\ge 1$ Cold survivor emits 1 deterministic canonical \texttt{au\_*} template per non-\texttt{CompositeOp} survivor plus (when $\ge 2$ survivors) up to 4 LLM anti-unified templates, merged strictly by \texttt{template\_id} across the 5 source DBs (rescuing $+0$ to $+10$ multi-DB templates vs.\ post-hoc filtering).}
+\label{tab:app_lodo_origins}
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.04}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+\rowcolor{secbg} Held-Out DB & Src Adm. & Src Tsk & Src Tpls (Det+LLM) & Resc. \\
+\midrule
+\texttt{rel-f1} & 55 & 11 & \textbf{72} (38+34) & +0 \\
+\texttt{rel-event} & 52 & 10 & \textbf{68} (37+31) & +3 \\
+\texttt{rel-trial} & 49 & 10 & \textbf{65} (34+31) & +0 \\
+\texttt{rel-hm} & 41 & 10 & \textbf{55} (27+28) & +6 \\
+\texttt{rel-arxiv} & 47 & 10 & \textbf{60} (34+26) & +4 \\
+\texttt{rel-stack} & 36 & 9 & \textbf{55} (30+25) & +10 \\
+\midrule
+\textbf{Target-Blind} & \textbf{36--55} & \textbf{9--11} & \textbf{55--72} & \textbf{+23} \\
+\bottomrule
+\end{tabular}%
+}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.49\textwidth}
+\begin{minipage}[t]{0.505\textwidth}
 \centering
 \caption{Unit-separated accounting of all \textbf{8,143 underlying trials} and \textbf{23,381 gate/probe evaluations} across 58 experimental groups on RelBench v1/v2 (27 primary $+$ 5 Tier-4) $+$ 21 untouched external schemas (Tier~5 [48.4M] $+$ Tier~6 [10.6M] $+$ Tier~7 [7.1M] $+$ V40 Exhaustive Census [1.1M]) $+$ 150 superpopulation compiled-SQL DBs.}
 \label{tab:app_inventory}
@@ -473,3 +494,17 @@ To support direct reproduction of every number in Tables~1--45 and Figures~1--7:
 (2)~\emph{Deterministic Partition Hashing, Fresh Exogenous MC, Container \& Seeds}: entity-cohort assignment and prognostic same-fold pairing use fixed $\mathrm{MD5}(\mathrm{seed}_{\mathrm{part}}\,\|\,e) \in \mathcal{H}_{\mathrm{init}}$ while randomization scoring uses exact complete-orbit ($P_{\mathrm{nz}}{\le}14$) or fresh 64-bit OS entropy ($P_{\mathrm{nz}}{>}14$) strictly outside $\mathcal{H}_{\mathrm{init}}$, all unified baselines and variants execute in the exact same deterministic CPU-CatBoost / GPU-parity container (verified 0 zero-feature discrepancies across all four model families), main metrics average three downstream seeds ($\{42, 43, 44\}$), Cls-8 All-Null fixes 10 seeds, Reg-7 Huber \& Hard-Null trials fix 5 seeds/task, and Semi-Synthetic, Mixed, and 3-seed full-search audits fix 3 seeds identically across all methods;
 (3)~\emph{Zero Post-Selection Pruning}: every candidate passing exposed-cohort pre-gate audits and Eq.~\eqref{eq:deferred_ebh} (prespecified \texttt{Deferred Online e-BH} / \texttt{Uniform Online e-LOND} or retrospective \texttt{MatchBonf*} / \texttt{NoDefer-eBH*}) is admitted unconditionally to $\mathcal{R}_{\mathrm{final}}$; and
 (4)~\emph{Full Instrumentation}: every run exports a structured JSON artifact logging wall-clock stage timings, token usage, AST specs, 3-way counterfactual audit deltas, randomization $p$-values, calibrated e-values, and per-backbone test metrics.
+
+\paragraph{Wall-Clock Stage Composition \& Domain Operator Specialization}
+Table~\ref{tab:app_timing_16} decomposes discovery wall-clock across all 16 primary RelBench tasks into local DuckDB execution, structural PIT auditing, paired-swap probing, and LLM mutator round-trips. Across the 16-task mean of 173.4\,s (5.8 API rounds), vectorized DuckDB execution takes 6.9\,s (4.0\%), 3-way structural auditing takes 22.0\,s (12.7\%), and the residualized paired-swap probe plus 20,000-draw sign-flip scoring takes 21.3\,s (12.3\%); the remaining 123.2\,s (71.0\%) is network LLM I/O, leaving \textsc{CHRONO-RSI} faster end-to-end than \texttt{CAAFE-Greedy} (222.2\,s) and \texttt{FreeForm-SQL*} (265.8\,s) while paying an order of magnitude less batch serving latency than uncapped \texttt{DFS-2H} (Table~\ref{tab:app_v27_serving_24tasks}). Across the 12 active RelBench tasks in Table~\ref{tab:case_studies}, admitted operators specialize sharply by domain: cross-sectional ranking (\texttt{PeerRelative}) leads sports standings (\texttt{driver-position}, $P{=}21, p_i^{\mathrm{rand}}{=}0.0015$), exponentially decayed counts (\texttt{ExpDecayAgg}) lead social and e-commerce churn (\texttt{user-ignore}, \texttt{user-attendance}, \texttt{user-churn}), conditional category shares (\texttt{WindowAgg(share\_match)}) lead clinical trials (\texttt{study-adverse}, \texttt{site-success}), cadence statistics (\texttt{RecencyStats}) lead Q\&A, academic, and item-sales trajectories (\texttt{item-sales}, \texttt{paper-citation}, \texttt{user-engagement}, \texttt{user-badge}, \texttt{post-votes}), and calendar-checkpointed \texttt{TextSemantic} adds orthogonal text signal on \texttt{paper-citation} ($P{=}4{,}783, E_i^{\mathrm{cal}}{=}240.0$).
+
+\paragraph{Per-Database Residual Dependence Diagnostics in the V41 Correlated-Null Audit}
+To verify that the 16-database V41 correlated-null audit induces substantial serial and temporal shock dependence across both task types (Tables~\ref{tab:exec_registry}, \ref{tab:app_v40_census}), we log one-way random-effects ANOVA residual intraclass correlations across all 192 runs. Across the nine binary classification schemas (108 runs: \texttt{drugsfda}, \texttt{atp-tennis}, \texttt{apple-podcasts}, \texttt{fec-campaign}, \texttt{renttherunway}, \texttt{openfoodfacts}, \texttt{fma}, \texttt{nsf-awards}, \texttt{online-retail}), within-entity residual ICC has median $0.174$ (IQR $[0.162, 0.181]$, range $[0.114, 0.189]$ across $2{,}867$--$38{,}912$ repeated entities) and calendar-day ICC has median $0.093$ (IQR $[0.074, 0.107]$, range $[0.059, 0.137]$ across $19$--$98$ shared days). Across the seven regression schemas (84 runs: \texttt{ctu-financial}, \texttt{bird-food-inspection}, \texttt{movielens}, \texttt{foodcom}, \texttt{iowa-liquor}, \texttt{bird-menu}, \texttt{cms-nursing-homes}), within-entity ICC has median $0.459$ (IQR $[0.446, 0.467]$, range $[0.421, 0.482]$ across $720$--$10{,}856$ entities) and calendar-day ICC has median $0.235$ (IQR $[0.224, 0.260]$, range $[0.191, 0.299]$ across $78$--$173$ days). Under this combined dependence, walk-forward fold thresholding conflates entity autocorrelation and calendar shocks with true gain: \texttt{Live Simple-WF-T(2.0)} rises from 4/16 independent-null DBs to \textbf{9/16 DBs} (4/9 Cls: \texttt{atp-tennis}, \texttt{fec-campaign}, \texttt{fma} [2/3], \texttt{nsf-awards}; 5/7 Reg: \texttt{ctu-financial}, \texttt{foodcom}, \texttt{iowa-liquor}, \texttt{bird-menu} [2/3], \texttt{cms-nursing-homes}; 11/48 runs, 12/1,244 FPs), and \texttt{WF-T(4.0)} rises from 1/16 to \textbf{4/16 DBs} (\texttt{fec-campaign}, \texttt{fma}, \texttt{iowa-liquor}, \texttt{nsf-awards}; 4/48 runs). Because \texttt{Exact-TS} stratifies pairs within identical \texttt{(fold\_id, ts\_bucket)} strata (canceling calendar shocks $\nu_d$) and collapses each entity's trajectory into one pair contrast $D_p$ (absorbing entity effects $u_e$), both \texttt{Exact-TS MatchBonf*} (0/1,289) and \texttt{Exact-TS Def.\ e-BH*} (0/1,240) stay at \textbf{0/48 runs (0/16 DBs)} (DB McNemar vs.\ \texttt{WF-T(2.0)}: $p{=}0.00391$).
+
+\paragraph{Operational Deployment Protocol for Unseen Temporal Schemas}
+Synthesizing our 8-warehouse and 21-external-database audits yields five practical deployment guidelines:
+(1)~\emph{Label-Free Eligibility Screen}: verify $\ge 3$ tables, $\ge 1{,}000$ dev entities, $\ge 4$ non-key fact attributes, strict chronological gaps $\min(t_{\mathrm{val}} - t_{\mathrm{tr}}) \ge H_{\mathrm{task}}$, and cohort pairability $P_{\mathrm{cohort}} \ge 150$ before reading test splits;
+(2)~\emph{Active-Pair Resolution Check}: inspect round-1 nonzero-pair counts $P_{\mathrm{nz}}$ against the exact-orbit floor ($P_{\mathrm{nz}} \le 10 \Rightarrow 2^{-P_{\mathrm{nz}}} \ge 0.00098 > 0.00088$ at $M{=}36$, blocking step-1 admission even under perfect alignment, as on \texttt{fma} and \texttt{apple-podcasts});
+(3)~\emph{Primary Audited Policy}: deploy \textbf{\texttt{Exact-TS MatchBonf* (Full)}} when zero-crash/zero-leak PIT SQL, compact batch serving (2.03$\times$ paired RoM and 2.16$\times$ all-run mean speedup [303 vs.\ 654\,ms] over \texttt{WF-T(2.0)}; 9.15$\times$ paired RoM [6.88$\times$ mean] over \texttt{DFS-2H}), and conservative abstention under serial and calendar-shock dependence are required;
+(4)~\emph{Accuracy-Priority Fallback}: when raw predictive utility takes strict priority over null abstention and serving footprint on sparse-$P_{\mathrm{nz}}$ schemas, keep our typed DuckDB PIT compiler and pre-gate 3-way auditor while substituting \texttt{Live Simple-WF-T(4.0)} or static \texttt{DFS-TopK-Fix4}; and
+(5)~\emph{Artifact Provenance \& Verification}: preserve each run's exported SQL manifest, 3-cutoff physical snapshot log, and exact-orbit/OS randomization seed log alongside frozen downstream weights so production feature pipelines remain auditable end-to-end across subsequent temporal refreshes.
