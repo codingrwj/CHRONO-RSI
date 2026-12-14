@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -20,8 +21,17 @@ import pandas as pd
 
 from chrono_rsi.data.relbench_loader import RelBenchTaskContext
 from chrono_rsi.dsl.compiler import _q
-from chrono_rsi.llm.client import LLMClient
+from chrono_rsi.llm.client import BailianLLMClient
 from chrono_rsi.models.evaluator import TabularEvaluator
+
+
+def _exec_df_with_timeout(con: Any, sql: str, timeout_s: float = 20.0) -> pd.DataFrame:
+    timer = threading.Timer(timeout_s, con.interrupt)
+    timer.start()
+    try:
+        return con.execute(sql).df()
+    finally:
+        timer.cancel()
 
 
 def _audit_raw_sql_leakage(
@@ -29,13 +39,17 @@ def _audit_raw_sql_leakage(
     feat_col: str,
     ctx: RelBenchTaskContext,
     max_anchors: int = 256,
+    anchor_mask: Optional[np.ndarray] = None,
+    timeout_s: float = 20.0,
 ) -> Dict[str, Any]:
-    """Counterfactual future-perturbation leakage audit on arbitrary raw DuckDB SQL.
+    """2-cutoff physical future-row truncation PIT audit on arbitrary raw DuckDB SQL.
 
-    Uses REAL official validation anchors (at max validation timestamp `val_cut_ts`, where every
-    active entity has genuine future target-horizon events in `con_full` after `val_cut_ts`) and
-    violently corrupts + duplicates ALL rows with `tcol > val_cut_ts` across ALL timestamped tables.
-    This catches both unbounded future reads AND target-window peeks (e.g. `date > a.__cutoff_ts AND date <= a.__cutoff_ts + 30d`).
+    Uses real anchors strictly within `anchor_mask` (exposed-cohort firewall when provided) and
+    physically excludes all rows with `CAST(time_col AS TIMESTAMP) > cut_ts` across EVERY
+    timestamped table via TEMP VIEW shadowing on `ctx.con_full` at two interior cutoffs
+    `t_cut in {q50, q75}`, checking scale-aware invariance `rel_diff <= 1e-9` (and NaN parity).
+    Eliminates both lookback-regex false positives and PK/FK perturbation false positives while
+    catching every genuine future-row dependency (including COUNT(*) and unguarded joins).
     """
     con = ctx.con_full
     ts_tables = [
@@ -44,108 +58,153 @@ def _audit_raw_sql_leakage(
         if tm.get("time_col")
     ]
     if not ts_tables:
-        return {"is_leakage_free": True, "leaked_row_ratio": 0.0, "max_abs_diff": 0.0}
+        return {"is_leakage_free": True, "leaked_row_ratio": 0.0, "max_abs_diff": 0.0, "max_rel_diff": 0.0}
 
-    # Sample REAL official validation anchors at the latest val cutoff timestamp so active entities
-    # have genuine future target-window events in con_full (strictly > val_cut_ts)!
-    val_sub = ctx.dev_df.loc[ctx.val_mask, ["__entity_id", "__cutoff_ts"]].copy()
-    if len(val_sub) == 0:
-        val_sub = ctx.dev_df[["__entity_id", "__cutoff_ts"]].copy()
-    val_cut_ts = pd.Timestamp(val_sub["__cutoff_ts"].max())
-    at_cut = val_sub[val_sub["__cutoff_ts"] == val_cut_ts].drop_duplicates(subset=["__entity_id"])
-    if len(at_cut) < 16:
-        # Fallback: pin up to max_anchors distinct val entities to val_cut_ts
-        at_cut = val_sub.drop_duplicates(subset=["__entity_id"]).head(max_anchors).copy()
-        at_cut["__cutoff_ts"] = val_cut_ts
+    if anchor_mask is not None and int(np.sum(anchor_mask)) >= 16:
+        src_sub = ctx.dev_df.loc[anchor_mask, ["__entity_id", "__cutoff_ts"]].copy()
     else:
-        at_cut = at_cut.head(max_anchors).copy()
-    at_cut = at_cut.reset_index(drop=True)
-    at_cut.insert(0, "__row_id", np.arange(len(at_cut), dtype=np.int64))
-    n_audit = len(at_cut)
-    cut_iso = val_cut_ts.isoformat()
+        val_sub = ctx.dev_df.loc[ctx.val_mask, ["__entity_id", "__cutoff_ts"]].copy()
+        src_sub = val_sub if len(val_sub) >= 16 else ctx.dev_df[["__entity_id", "__cutoff_ts"]].copy()
 
-    audit_anchor = "__freeform_audit_anchor"
-    con.execute(f"DROP TABLE IF EXISTS {audit_anchor}")
-    con.register("__freeform_audit_df", at_cut[["__row_id", "__entity_id", "__cutoff_ts"]])
-    con.execute(f"CREATE TEMP TABLE {audit_anchor} AS SELECT * FROM __freeform_audit_df")
+    ts_ser = pd.to_datetime(src_sub["__cutoff_ts"])
+    uniq_cuts: List[pd.Timestamp] = []
+    for q in (0.50, 0.75):
+        tc = pd.Timestamp(ts_ser.quantile(q))
+        if all(tc != prev for prev in uniq_cuts):
+            uniq_cuts.append(tc)
 
+    # Diagnostic regex (non-blocking; fixed lookback negative lookahead `(?!\s*-)`)
     explicit_future_pred = bool(
-        re.search(r">\s*(?:[a-zA-Z_][a-zA-Z0-9_]*\.)?__cutoff_ts\b", sql_template, flags=re.IGNORECASE)
+        re.search(r">\s*(?:[a-zA-Z_][a-zA-Z0-9_]*\.)?__cutoff_ts\b(?!\s*-)", sql_template, flags=re.IGNORECASE)
         or re.search(r"__cutoff_ts\s*<\s*[a-zA-Z_]", sql_template, flags=re.IGNORECASE)
     )
-    sql_run = sql_template.replace("{anchor_table}", audit_anchor)
-    try:
-        df_orig = con.execute(sql_run).df()
-        if "__row_id" not in df_orig.columns:
-            con.execute(f"DROP TABLE IF EXISTS {audit_anchor}")
-            return {"is_leakage_free": False, "leaked_row_ratio": 1.0, "error": "missing___row_id", "explicit_future_predicate": explicit_future_pred}
-        val_cols = [c for c in df_orig.columns if c != "__row_id"]
-        if not val_cols:
-            con.execute(f"DROP TABLE IF EXISTS {audit_anchor}")
-            return {"is_leakage_free": not explicit_future_pred, "leaked_row_ratio": 1.0 if explicit_future_pred else 0.0, "max_abs_diff": 0.0, "explicit_future_predicate": explicit_future_pred}
-        df_orig = df_orig.drop_duplicates(subset=["__row_id"]).set_index("__row_id").reindex(range(n_audit))
-        orig = pd.to_numeric(df_orig[val_cols[0]], errors="coerce").to_numpy(dtype=np.float64)
-    except Exception as exc:
-        con.execute(f"DROP TABLE IF EXISTS {audit_anchor}")
-        return {"is_leakage_free": not explicit_future_pred, "leaked_row_ratio": 1.0 if explicit_future_pred else 0.0, "audit_error": str(exc)[:120], "explicit_future_predicate": explicit_future_pred}
 
-    # Shadow ALL timestamped tables with future-corrupted & future-duplicated TEMP tables (tcol > val_cut_ts)!
-    shadowed: List[str] = []
-    try:
-        for tn, tcol in ts_tables:
-            qt = _q(tn)
-            qts = _q(tcol)
-            desc = con.execute(f"DESCRIBE main.{qt}").fetchall()
-            sel = []
-            for cname, ctype, *_ in desc:
-                qc = _q(cname)
-                ct = str(ctype).upper()
-                fkeys = ctx.schema.tables[tn].get("fkeys") or {}
-                pkey = ctx.schema.tables[tn].get("pkey")
-                if cname == tcol or cname == pkey or cname in fkeys:
-                    sel.append(qc)
-                elif any(tok in ct for tok in ("INT", "DOUBLE", "FLOAT", "DECIMAL", "BIGINT")):
-                    sel.append(
-                        f"CASE WHEN {qts} > TIMESTAMP '{cut_iso}' THEN -999999.0 ELSE TRY_CAST({qc} AS DOUBLE) END AS {qc}"
+    audit_anchor = "__freeform_audit_anchor"
+    max_abs_all = 0.0
+    max_rel_all = 0.0
+    max_leaked_ratio = 0.0
+    n_checks_done = 0
+
+    for cut_ts in uniq_cuts:
+        sub_c = src_sub[ts_ser <= cut_ts].drop_duplicates(subset=["__entity_id", "__cutoff_ts"])
+        if len(sub_c) == 0:
+            continue
+        if len(sub_c) > max_anchors:
+            idx_pick = np.linspace(0, len(sub_c) - 1, max_anchors, dtype=int)
+            sub_c = sub_c.iloc[idx_pick].copy()
+        else:
+            sub_c = sub_c.copy()
+        sub_c = sub_c.reset_index(drop=True)
+        sub_c.insert(0, "__row_id", np.arange(len(sub_c), dtype=np.int64))
+        n_audit = len(sub_c)
+        cut_iso = cut_ts.strftime("%Y-%m-%d %H:%M:%S")
+
+        con.execute(f"DROP TABLE IF EXISTS {audit_anchor}")
+        con.register("__freeform_audit_df", sub_c[["__row_id", "__entity_id", "__cutoff_ts"]])
+        con.execute(f"CREATE TEMP TABLE {audit_anchor} AS SELECT * FROM __freeform_audit_df")
+        sql_run = sql_template.replace("{anchor_table}", audit_anchor)
+
+        con_snap: Optional[Any] = None
+        try:
+            df_orig = _exec_df_with_timeout(con, sql_run, timeout_s=timeout_s)
+            if "__row_id" not in df_orig.columns:
+                return {
+                    "is_leakage_free": False,
+                    "leaked_row_ratio": 1.0,
+                    "error": "missing___row_id",
+                    "explicit_future_predicate": explicit_future_pred,
+                }
+            val_cols = [c for c in df_orig.columns if c != "__row_id"]
+            if not val_cols:
+                return {
+                    "is_leakage_free": False,
+                    "leaked_row_ratio": 1.0,
+                    "error": "no_val_col",
+                    "explicit_future_predicate": explicit_future_pred,
+                }
+            vcol = val_cols[0]
+            df_orig = df_orig.drop_duplicates(subset=["__row_id"]).set_index("__row_id").reindex(range(n_audit))
+            orig = pd.to_numeric(df_orig[vcol], errors="coerce").to_numpy(dtype=np.float64)
+
+            # Physically truncate ALL timestamped tables to `<= cut_iso` in an isolated :memory: DuckDB snapshot
+            con_snap = duckdb.connect(":memory:")
+            con_snap.execute("PRAGMA threads=4")
+            con_snap.execute("PRAGMA memory_limit='12GB'")
+            db_dir = ctx.dataset_dir / "db"
+            for tn, tm in ctx.schema.tables.items():
+                pq = (db_dir / f"{tn}.parquet").as_posix()
+                if not Path(pq).exists():
+                    continue
+                qt = _q(tn)
+                tcol = tm.get("time_col")
+                if tcol:
+                    qts = _q(tcol)
+                    con_snap.execute(
+                        f"CREATE VIEW {qt} AS SELECT * FROM read_parquet('{pq}') "
+                        f"WHERE CAST({qts} AS TIMESTAMP) <= TIMESTAMP '{cut_iso}'"
                     )
                 else:
-                    sel.append(qc)
-            con.execute(
-                f"CREATE OR REPLACE TEMP TABLE {qt} AS "
-                f"SELECT {', '.join(sel)} FROM main.{qt} "
-                f"UNION ALL "
-                f"SELECT {', '.join(sel)} FROM main.{qt} WHERE {qts} > TIMESTAMP '{cut_iso}'"
-            )
-            shadowed.append(qt)
+                    con_snap.execute(f"CREATE VIEW {qt} AS SELECT * FROM read_parquet('{pq}')")
+            con_snap.register("__freeform_snap_df", sub_c[["__row_id", "__entity_id", "__cutoff_ts"]])
+            con_snap.execute(f"CREATE TABLE {audit_anchor} AS SELECT * FROM __freeform_snap_df")
 
-        df_cf = con.execute(sql_run).df()
-        df_cf = df_cf.drop_duplicates(subset=["__row_id"]).set_index("__row_id").reindex(range(n_audit))
-        cf = pd.to_numeric(df_cf[val_cols[0]], errors="coerce").to_numpy(dtype=np.float64)
-    except Exception as exc:
-        return {"is_leakage_free": not explicit_future_pred, "leaked_row_ratio": 1.0 if explicit_future_pred else 0.0, "audit_error": str(exc)[:120], "explicit_future_predicate": explicit_future_pred}
-    finally:
-        for qt in shadowed:
-            con.execute(f"DROP TABLE IF EXISTS temp.main.{qt}")
-        con.execute(f"DROP TABLE IF EXISTS {audit_anchor}")
+            df_cf = _exec_df_with_timeout(con_snap, sql_run, timeout_s=timeout_s)
+            df_cf = df_cf.drop_duplicates(subset=["__row_id"]).set_index("__row_id").reindex(range(n_audit))
+            cf = pd.to_numeric(df_cf[vcol], errors="coerce").to_numpy(dtype=np.float64)
+            n_checks_done += 1
+        except Exception as exc:
+            return {
+                "is_leakage_free": False,
+                "leaked_row_ratio": 1.0,
+                "audit_error": str(exc)[:140],
+                "explicit_future_predicate": explicit_future_pred,
+            }
+        finally:
+            if con_snap is not None:
+                try:
+                    con_snap.close()
+                except Exception:
+                    pass
+            try:
+                con.execute(f"DROP TABLE IF EXISTS {audit_anchor}")
+            except Exception:
+                pass
 
-    if len(orig) != len(cf):
-        return {"is_leakage_free": False, "leaked_row_ratio": 1.0, "max_abs_diff": float("inf"), "explicit_future_predicate": explicit_future_pred}
-    both_nan = np.isnan(orig) & np.isnan(cf)
-    diff = np.where(both_nan, 0.0, np.abs(orig - cf))
-    diff = np.where(np.isnan(diff), np.inf, diff)
-    leaked_ratio = float(np.mean(diff > 1e-6)) if len(diff) > 0 else 0.0
-    is_clean = (leaked_ratio == 0.0) and (not explicit_future_pred)
+        if len(orig) != len(cf):
+            return {
+                "is_leakage_free": False,
+                "leaked_row_ratio": 1.0,
+                "max_abs_diff": float("inf"),
+                "max_rel_diff": float("inf"),
+                "explicit_future_predicate": explicit_future_pred,
+            }
+        both_nan = np.isnan(orig) & np.isnan(cf)
+        one_nan = np.isnan(orig) ^ np.isnan(cf)
+        abs_d = np.where(both_nan, 0.0, np.where(one_nan, np.inf, np.abs(orig - cf)))
+        denom = np.maximum(np.maximum(np.abs(orig), np.abs(cf)), 1.0)
+        rel_d = np.where(both_nan, 0.0, np.where(one_nan, np.inf, abs_d / denom))
+        leaked_ratio = float(np.mean((rel_d > 1e-9) | one_nan)) if len(rel_d) > 0 else 0.0
+        ma = float(np.max(abs_d)) if len(abs_d) > 0 else 0.0
+        mr = float(np.max(rel_d)) if len(rel_d) > 0 else 0.0
+        max_abs_all = max(max_abs_all, ma if np.isfinite(ma) else 1e30)
+        max_rel_all = max(max_rel_all, mr if np.isfinite(mr) else 1e30)
+        max_leaked_ratio = max(max_leaked_ratio, leaked_ratio)
+
+    is_clean = (n_checks_done > 0) and (max_leaked_ratio == 0.0)
     return {
         "is_leakage_free": is_clean,
-        "leaked_row_ratio": leaked_ratio if leaked_ratio > 0 else (1.0 if explicit_future_pred else 0.0),
-        "max_abs_diff": float(np.max(diff)) if len(diff) > 0 else 0.0,
+        "leaked_row_ratio": max_leaked_ratio,
+        "max_abs_diff": max_abs_all,
+        "max_rel_diff": max_rel_all,
+        "n_cutoffs_checked": n_checks_done,
         "explicit_future_predicate": explicit_future_pred,
+        "audit_mode": "physical_truncation_2cut_rel1e-9",
     }
 
 
 def run_freeform_sql_baseline(
     ctx: RelBenchTaskContext,
-    llm: Optional[LLMClient],
+    llm: Optional[BailianLLMClient],
     num_rounds: int = 6,
     candidates_per_round: int = 5,
     eval_backbone: str = "lightgbm",

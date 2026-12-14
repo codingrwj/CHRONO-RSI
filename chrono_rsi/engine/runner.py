@@ -14,12 +14,12 @@ import numpy as np
 import pandas as pd
 
 from chrono_rsi.data.relbench_loader import RelBenchTaskContext
-from chrono_rsi.dsl.ast_nodes import CombinatorSpec, MetaOperatorTemplate
+from chrono_rsi.dsl.ast_nodes import CombinatorSpec, FilterPredicate, MetaOperatorTemplate
 from chrono_rsi.dsl.compiler import PITCombinatorCompiler
 from chrono_rsi.dsl.leakage_auditor import CounterfactualLeakageAuditor
 from chrono_rsi.engine.meta_library import MetaOperatorLibrary
 from chrono_rsi.engine.residual_profiler import ResidualSliceProfiler
-from chrono_rsi.llm.client import LLMClient
+from chrono_rsi.llm.client import BailianLLMClient
 from chrono_rsi.llm.prompts import build_abstractor_messages, build_mutator_messages
 from chrono_rsi.models.evaluator import (
     TabularEvaluator,
@@ -142,6 +142,8 @@ def sample_random_dsl_specs(
     n: int,
     rng: np.random.Generator,
     enable_text_stats: bool = True,
+    matched_burst_grid: bool = False,
+    full_grammar: bool = False,
 ) -> List[CombinatorSpec]:
     """Sample valid random AST combinators over the exact same Typed PIT DSL (0 LLM calls baseline)."""
     active_paths = [p for p in ctx.schema.join_paths.values() if p.pit_coverage_frac >= 0.02]
@@ -165,7 +167,7 @@ def sample_random_dsl_specs(
         if op == "CompositeOp" and len(existing_features) >= 2:
             f1, f2 = rng.choice(existing_features, size=2, replace=False)
             agg = str(rng.choice(["ratio", "diff", "log_ratio", "product", "sum"]))
-            sp = CombinatorSpec("CompositeOp", agg, left_feat=str(f1), right_feat=str(f2), rationale="Random DSL composite", source="random_dsl")
+            sp = CombinatorSpec("CompositeOp", agg, left_feat=str(f1), right_feat=str(f2), rationale="Random DSL composite", source="randdsl_full" if full_grammar else "random_dsl")
         elif op == "TextStats":
             agg = str(rng.choice(["char_len", "word_count", "digit_ratio", "upper_ratio", "non_null_rate"]))
             txt_paths = [p for p in active_paths if p.text_cols]
@@ -179,43 +181,63 @@ def sample_random_dsl_specs(
         else:
             p = active_paths[int(rng.integers(len(active_paths)))]
             w = None if rng.random() < 0.35 else int(rng.choice([7, 14, 30, 90, 180, 365]))
+            fp: Optional[FilterPredicate] = None
+            if full_grammar and p.categorical_top_values and op == "WindowAgg" and rng.random() < 0.30:
+                fcols = [c for c, vs in p.categorical_top_values.items() if vs]
+                if fcols:
+                    fc = str(rng.choice(fcols))
+                    fv = p.categorical_top_values[fc][int(rng.integers(len(p.categorical_top_values[fc])))]
+                    fp = FilterPredicate(column=fc, op="=", value=fv)
             if op == "WindowAgg":
-                if p.numeric_cols and rng.random() < 0.7:
+                if full_grammar and fp is not None and rng.random() < 0.45:
+                    sp = CombinatorSpec("WindowAgg", "share", p.path_id, window_days=w, filter_pred=fp, rationale="Full-grammar filtered share", source="randdsl_full")
+                elif p.numeric_cols and rng.random() < (0.65 if full_grammar else 0.7):
                     agg = str(rng.choice(["mean", "std", "min", "max", "sum", "median", "q90"]))
                     col = str(rng.choice(p.numeric_cols))
-                    sp = CombinatorSpec("WindowAgg", agg, p.path_id, value_col=col, window_days=w, rationale="Random DSL WindowAgg", source="random_dsl")
+                    sp = CombinatorSpec("WindowAgg", agg, p.path_id, value_col=col, window_days=w, filter_pred=fp, rationale="Random DSL WindowAgg", source="randdsl_full" if full_grammar else "random_dsl")
                 else:
-                    sp = CombinatorSpec("WindowAgg", "count", p.path_id, window_days=w, rationale="Random DSL count", source="random_dsl")
+                    sp = CombinatorSpec("WindowAgg", "count", p.path_id, window_days=w, filter_pred=fp, rationale="Random DSL count", source="randdsl_full" if full_grammar else "random_dsl")
             elif op == "ExpDecayAgg" and p.target_time_col:
                 hl = float(rng.choice([7.0, 14.0, 30.0, 90.0, 180.0, 365.0]))
                 if p.numeric_cols and rng.random() < 0.65:
                     agg = str(rng.choice(["mean", "sum"]))
-                    sp = CombinatorSpec("ExpDecayAgg", agg, p.path_id, value_col=str(rng.choice(p.numeric_cols)), half_life_days=hl, rationale="Random DSL ExpDecay", source="random_dsl")
+                    sp = CombinatorSpec("ExpDecayAgg", agg, p.path_id, value_col=str(rng.choice(p.numeric_cols)), half_life_days=hl, rationale="Random DSL ExpDecay", source="randdsl_full" if full_grammar else "random_dsl")
                 else:
-                    sp = CombinatorSpec("ExpDecayAgg", "count", p.path_id, half_life_days=hl, rationale="Random DSL ExpDecay count", source="random_dsl")
+                    sp = CombinatorSpec("ExpDecayAgg", "count", p.path_id, half_life_days=hl, rationale="Random DSL ExpDecay count", source="randdsl_full" if full_grammar else "random_dsl")
             elif op in ("BurstRatio", "LagDiff") and p.target_time_col:
-                ws, wl = [(7, 60), (14, 90), (30, 180), (60, 365)][int(rng.integers(4))]
+                if matched_burst_grid or full_grammar:
+                    wgrid = (7, 14, 30, 60, 90, 180, 365)
+                    bpairs = [(a, b) for a in wgrid for b in wgrid if a < b]
+                    ws, wl = bpairs[int(rng.integers(len(bpairs)))]
+                else:
+                    ws, wl = [(7, 60), (14, 90), (30, 180), (60, 365)][int(rng.integers(4))]
                 if p.numeric_cols and rng.random() < 0.55:
                     agg = str(rng.choice(["mean", "sum"]))
-                    sp = CombinatorSpec(op, agg, p.path_id, value_col=str(rng.choice(p.numeric_cols)), short_window_days=ws, long_window_days=wl, rationale=f"Random DSL {op}", source="random_dsl")
+                    sp = CombinatorSpec(op, agg, p.path_id, value_col=str(rng.choice(p.numeric_cols)), short_window_days=ws, long_window_days=wl, rationale=f"Random DSL {op}", source="randdsl_full" if full_grammar else "random_dsl")
                 else:
                     agg = "rate_ratio" if (op == "BurstRatio" and rng.random() < 0.5) else "count"
-                    sp = CombinatorSpec(op, agg, p.path_id, short_window_days=ws, long_window_days=wl, rationale=f"Random DSL {op}", source="random_dsl")
+                    sp = CombinatorSpec(op, agg, p.path_id, short_window_days=ws, long_window_days=wl, rationale=f"Random DSL {op}", source="randdsl_full" if full_grammar else "random_dsl")
             elif op == "RecencyStats" and p.target_time_col:
-                agg = str(rng.choice(["days_since_last", "days_since_first", "active_span_days", "inter_arrival_mean", "inter_arrival_cv", "event_rate"]))
-                sp = CombinatorSpec("RecencyStats", agg, p.path_id, window_days=w, rationale="Random DSL Recency", source="random_dsl")
+                rec_aggs = (
+                    ["days_since_last", "days_since_first", "active_span_days", "inter_arrival_mean", "inter_arrival_std", "inter_arrival_cv", "event_rate"]
+                    if (matched_burst_grid or full_grammar)
+                    else ["days_since_last", "days_since_first", "active_span_days", "inter_arrival_mean", "inter_arrival_cv", "event_rate"]
+                )
+                agg = str(rng.choice(rec_aggs))
+                sp = CombinatorSpec("RecencyStats", agg, p.path_id, window_days=w, rationale="Random DSL Recency", source="randdsl_full" if full_grammar else "random_dsl")
             elif op == "TemporalSlope" and p.target_time_col and p.numeric_cols:
-                sp = CombinatorSpec("TemporalSlope", "slope", p.path_id, value_col=str(rng.choice(p.numeric_cols)), window_days=w, rationale="Random DSL Slope", source="random_dsl")
+                sp = CombinatorSpec("TemporalSlope", "slope", p.path_id, value_col=str(rng.choice(p.numeric_cols)), window_days=w, rationale="Random DSL Slope", source="randdsl_full" if full_grammar else "random_dsl")
             elif op == "LastKStats" and p.target_time_col and p.numeric_cols:
                 agg = str(rng.choice(["mean", "std", "min", "max", "trend_last_vs_prev"]))
-                sp = CombinatorSpec("LastKStats", agg, p.path_id, value_col=str(rng.choice(p.numeric_cols)), last_k=int(rng.choice([3, 5, 10])), rationale="Random DSL LastK", source="random_dsl")
+                k_val = int(rng.integers(1, 11)) if full_grammar else int(rng.choice([3, 5, 10]))
+                sp = CombinatorSpec("LastKStats", agg, p.path_id, value_col=str(rng.choice(p.numeric_cols)), last_k=k_val, rationale="Random DSL LastK", source="randdsl_full" if full_grammar else "random_dsl")
             elif op == "DiversityStats" and (p.categorical_cols or p.id_cols):
                 cat_pool = p.categorical_cols + p.id_cols
                 agg = str(rng.choice(["distinct_count", "distinct_ratio", "shannon_entropy", "top1_share"]))
-                sp = CombinatorSpec("DiversityStats", agg, p.path_id, value_col=str(rng.choice(cat_pool)), window_days=w, rationale="Random DSL Diversity", source="random_dsl")
+                sp = CombinatorSpec("DiversityStats", agg, p.path_id, value_col=str(rng.choice(cat_pool)), window_days=w, rationale="Random DSL Diversity", source="randdsl_full" if full_grammar else "random_dsl")
             elif op == "PeerRelative" and p.numeric_cols:
                 agg = str(rng.choice(["zscore", "ratio_to_global", "diff_from_global"]))
-                sp = CombinatorSpec("PeerRelative", agg, p.path_id, value_col=str(rng.choice(p.numeric_cols)), window_days=w, rationale="Random DSL PeerRel", source="random_dsl")
+                sp = CombinatorSpec("PeerRelative", agg, p.path_id, value_col=str(rng.choice(p.numeric_cols)), window_days=w, rationale="Random DSL PeerRel", source="randdsl_full" if full_grammar else "random_dsl")
 
         if sp is not None and sp.canonical_key() not in seen_keys:
             seen_keys.add(sp.canonical_key())
@@ -430,17 +452,20 @@ def generate_spurious_decoy_column(
 @dataclass
 class ChronoRSIConfig:
     method_name: str = "chrono_rsi_v10"
-    gate_mode: str = "cal_ebh"             # cal_ebh (v10 default!) | martingale (anytime betting) | rand_bonf | wf_greedy | val_greedy | no_mdl | bh_pvalue | lord_pp | e_lond
+    gate_mode: str = "cal_ebh"             # cal_ebh (v10 default!) | martingale (anytime betting) | rand_bonf | matched_k1_bonf | simple_wf_t | wf_greedy | val_greedy | no_mdl | bh_pvalue | lord_pp | e_lond
+    wf_t_threshold: float = 3.0            # Out-of-DB locked walk-forward t-statistic cutoff for gate_mode='simple_wf_t'
     use_fresh_cohorts: bool = True         # Entity-Cohort Data-Access Firewall
     use_frozen_base_probe: bool = True     # Frozen-Base 1-D Residual Probe
     use_paired_swap_probe: bool = True     # Exact Paired-Swap Probe over matched pairs
     use_orthogonalize: bool = True         # v10 H_{r-1}-fitted 2-stage Ridge+LGBM orthogonalization f_i^perp = f_i - g_hat(X_base)
     match_base_margin: bool = True         # v10 Prognostic Base-Margin-Matched Same-Fold Pairing (Hansen 2008)
+    exact_ts_match: bool = False           # v34 Stratify pairs on exact (fold_id, cutoff_ts) [or ts-bucket] within fold
     use_exact_abs_env: bool = True         # v10 Exact U_r-measurable |D_p| envelope for anytime betting
     n_perm_rand: int = 19999               # Exact Monte Carlo sign-flip permutations (Phipson & Smyth 2010)
     warm_cohort_frac: float = 0.25         # Core training & warm-start profiling pool E_0 (never tested!)
     e_process_type: str = "bounded_betting"  # bounded_betting | self_normalized
     strict_pregate_filter: bool = True     # PIT audit + covariate collinearity BEFORE e-BH; ZERO post-selection pruning!
+    use_deferred_pool: bool = True         # v15: allow deferred across-round pool (False = single-pass NoDefer-eBH ablation)
     use_residual_profiling: bool = False   # v10 default simplified to scalar recursive feedback (CART slices ablated!)
     feedback_mode: Optional[str] = None    # Optional explicit override: "none" | "scalar" | "cart_slices"
     use_meta_library: bool = False
@@ -451,6 +476,8 @@ class ChronoRSIConfig:
     init_with_1hop: bool = False
     init_with_2hop_dfs: bool = False
     use_random_dsl: bool = False
+    matched_burst_grid: bool = False
+    full_grammar_random: bool = False
     use_dfs_gated: bool = False            # v10 Budget-matched Gated-DFS baseline (DFS candidates + identical gate & budget!)
     all_null_mode: bool = False            # 100%-All-Null adaptive FDR/FWER audit (0 LLM calls!)
     all_null_decoy_type: str = "pure_noise"  # pure_noise | corr_linear | corr_nonlinear | shared_neighbor | heteroscedastic
@@ -458,6 +485,7 @@ class ChronoRSIConfig:
     enable_text_semantic: bool = False     # Strictly pre-registered calendar PIT TF-IDF+SVD
     adaptive_small_sample: bool = True     # F_0-measurable sample- & entity-size-scaled horizon budgeting
     ebh_boost: float = 1.0                 # Exact universal unboosted e-BH default (b=1.0)
+    e_lond_decay_p: float = 1.05           # Power-law decay (1.05) or 0.0 for matched finite-horizon uniform e-LOND!
     num_rounds: int = 6
     candidates_per_round: int = 6
     alpha: float = 0.15
@@ -485,7 +513,7 @@ class ChronoRSIRunner:
         self,
         ctx: RelBenchTaskContext,
         cfg: ChronoRSIConfig,
-        llm_client: Optional[LLMClient] = None,
+        llm_client: Optional[BailianLLMClient] = None,
     ):
         self.ctx = ctx
         self.cfg = cfg
@@ -507,7 +535,7 @@ class ChronoRSIRunner:
         # Proposition 1 (F_0-Measurable Sample- & Entity-Size-Scaled Hypothesis Budgeting):
         # Depends strictly on (N_dev, N_entities) from covariates only — ZERO label dependence!
         if cfg.adaptive_small_sample and cfg.gate_mode in (
-            "cal_ebh", "martingale", "no_mdl", "bh_pvalue", "lord_pp", "e_lond", "rand_bonf"
+            "cal_ebh", "martingale", "no_mdl", "bh_pvalue", "lord_pp", "e_lond", "e_lond_unif", "rand_bonf", "matched_k1_bonf"
         ):
             scaled_c = int(math.floor(cfg.candidates_per_round * math.sqrt(len(ctx.dev_df) / 20000.0)))
             eff_cands_per_round = max(2, min(cfg.candidates_per_round, scaled_c))
@@ -516,7 +544,7 @@ class ChronoRSIRunner:
         self.eff_cands_per_round = eff_cands_per_round
 
         # Ensure fresh entity cohorts never get fragmented into <~45 entities on tiny-entity panels (e.g. rel-f1/driver-top3)
-        if cfg.use_fresh_cohorts and cfg.adaptive_small_sample:
+        if (cfg.use_fresh_cohorts or cfg.gate_mode == "simple_wf_t") and cfg.adaptive_small_sample:
             max_cohorts_by_ents = max(2, int(n_unique_ents // 60))
             eff_total_rounds = min(cfg.num_rounds, max_cohorts_by_ents)
         else:
@@ -553,6 +581,7 @@ class ChronoRSIRunner:
             min_fold_pos_ratio=cfg.min_fold_pos_ratio,
             ebh_boost=cfg.ebh_boost,
             e_process_type=cfg.e_process_type,
+            e_lond_decay_p=cfg.e_lond_decay_p,
             max_rounds=self.total_eval_stages,
             max_candidates=max(4, max_cands),
             mode=cfg.gate_mode,
@@ -859,7 +888,84 @@ class ChronoRSIRunner:
         else:
             filtered_items = [(s, d, t, n, dec, None) for (s, d, t, n, dec) in batch_items]
 
-        if self.cfg.gate_mode in ("lord_pp", "e_lond", "rand_bonf"):
+        if self.cfg.gate_mode == "simple_wf_t":
+            acc_list = []
+            all_list = []
+            cur_wf = base_wf
+            tau_wf = float(self.cfg.wf_t_threshold)
+            for spec, dv, tv, nhops, is_decoy, pre_audit in filtered_items:
+                fname = spec.feature_name()
+                parent_mdl = 0.0
+                if spec.op == "CompositeOp" and spec.left_feat and spec.right_feat:
+                    parent_mdl = 0.5 * (mdl_map.get(spec.left_feat, 2.0) + mdl_map.get(spec.right_feat, 2.0))
+                mdl = spec.mdl_complexity(num_hops=nhops, parent_mdl=parent_mdl)
+                X_cand = X_dev.copy()
+                X_cand[fname] = dv
+                t_wf = time.time()
+                cand_wf = self.evaluator.evaluate_walk_forward(X_cand, self.ctx)
+                self.timing["time_wf_eval_s"] += time.time() - t_wf
+                gains: List[float] = []
+                for fb, fc in zip(cur_wf.fold_results, cand_wf.fold_results):
+                    if np.isfinite(fb.metric) and np.isfinite(fc.metric):
+                        g = (fc.metric - fb.metric) if self.ctx.higher_is_better else (fb.metric - fc.metric)
+                        gains.append(float(g))
+                g_arr = np.asarray(gains, dtype=np.float64)
+                mean_g = float(np.mean(g_arr)) if len(g_arr) > 0 else 0.0
+                pos_frac = float(np.mean(g_arr > 0.0)) if len(g_arr) > 0 else 0.0
+                if len(g_arr) >= 2:
+                    sd = float(np.std(g_arr, ddof=1))
+                    t_stat = float(mean_g / (sd / math.sqrt(len(g_arr)))) if sd > 1e-12 else (10.0 if mean_g > 0 else 0.0)
+                else:
+                    t_stat = 0.0
+                vg = (
+                    (cand_wf.official_val_metric - cur_wf.official_val_metric)
+                    if self.ctx.higher_is_better
+                    else (cur_wf.official_val_metric - cand_wf.official_val_metric)
+                )
+                accepted = bool(
+                    pos_frac >= 0.60 - 1e-12
+                    and mean_g > 0.0
+                    and t_stat >= tau_wf - 1e-12
+                )
+                reason = (
+                    f"ACCEPTED_WF_T(t={t_stat:.2f}>={tau_wf:.2f})"
+                    if accepted
+                    else f"REJECTED_WF_T(t={t_stat:.2f}<{tau_wf:.2f},pos={pos_frac:.2f})"
+                )
+                if accepted:
+                    self.gate.num_discoveries += 1
+                    X_dev[fname] = dv
+                    X_test[fname] = tv
+                    mdl_map[fname] = mdl
+                    cur_wf = cand_wf
+                rec = {
+                    **spec.to_dict(),
+                    "round": round_num,
+                    "num_hops": nhops,
+                    "mdl": mdl,
+                    "is_decoy": is_decoy,
+                    "accepted": accepted,
+                    "reason": reason,
+                    "e_value": float(max(0.0, t_stat)),
+                    "raw_e_value": float(t_stat),
+                    "log_e_value": 0.0,
+                    "p_value": None,
+                    "wf_t_stat": float(t_stat),
+                    "wf_t_threshold": float(tau_wf),
+                    "mean_fold_gain": float(mean_g),
+                    "fold_pos_ratio": float(pos_frac),
+                    "fold_gains": [float(x) for x in gains],
+                    "official_val_gain": float(vg),
+                    "wf_mean_metric": float(cand_wf.mean_metric),
+                    "official_val_metric": float(cand_wf.official_val_metric),
+                    "leak_audit": pre_audit,
+                }
+                all_list.append(rec)
+                if accepted:
+                    acc_list.append(rec)
+            return acc_list, pregate_dropped + all_list, cur_wf
+
+        if self.cfg.gate_mode in ("lord_pp", "e_lond", "e_lond_unif", "rand_bonf", "matched_k1_bonf"):
             acc_list = []
             all_list = []
             cur_wf = base_wf
@@ -892,6 +998,7 @@ class ChronoRSIRunner:
                             pair_seed=self.cfg.seed + int(round_num * 101),
                             match_base_margin=self.cfg.match_base_margin,
                             use_exact_abs_env=self.cfg.use_exact_abs_env,
+                            exact_ts_match=self.cfg.exact_ts_match,
                         )
                     else:
                         ent_s, ent_w, raw_ent, fg, vg = cand_wf.compare_against_base_envelope(cur_wf, self.ctx)
@@ -914,14 +1021,46 @@ class ChronoRSIRunner:
                         p_input, fg, mdl, vg, active_block_mask=b_mask, active_fold_mask=f_mask
                     )
                 elif self.cfg.gate_mode == "rand_bonf":
-                    perm_sd = self.cfg.seed * 10007 + round_num * 997 + cand_seq_idx * 37
                     dec, p_val = self.gate.evaluate_rand_bonf(
                         ent_s if use_fc else bg,
                         fg,
                         mdl,
                         active_fold_mask=f_mask,
                         n_perm=self.cfg.n_perm_rand,
-                        perm_seed=perm_sd,
+                        perm_seed=None,
+                    )
+                elif self.cfg.gate_mode == "matched_k1_bonf":
+                    dec, p_val = self.gate.evaluate_matched_k1_bonf(
+                        ent_s if use_fc else bg,
+                        fg,
+                        mdl,
+                        active_fold_mask=f_mask,
+                        n_perm=self.cfg.n_perm_rand,
+                        perm_seed=None,
+                    )
+                elif self.cfg.gate_mode == "e_lond_unif":
+                    dec, p_val = self.gate.score_candidate_calibrated(
+                        ent_s if use_fc else bg,
+                        fg,
+                        mdl,
+                        active_fold_mask=f_mask,
+                        n_perm=self.cfg.n_perm_rand,
+                        perm_seed=None,
+                    )
+                    thr = float(self.gate.max_candidates) / (
+                        self.cfg.alpha * float(self.gate.num_discoveries + 1)
+                    )
+                    dec.threshold_e = float(thr)
+                    dec.alpha_k = float(self.cfg.alpha * (self.gate.num_discoveries + 1) / self.gate.max_candidates)
+                    dec.accepted = bool(dec.is_stable and dec.e_value >= thr)
+                    dec.reason = (
+                        "ACCEPTED_ELOND_UNIF"
+                        if dec.accepted
+                        else (
+                            "REJECTED_UNSTABLE"
+                            if not dec.is_stable
+                            else f"REJECTED_ELOND_UNIF(e={dec.e_value:.2f}<{thr:.2f})"
+                        )
                     )
                 else:
                     dec = self.gate.evaluate_online_elond(
@@ -978,6 +1117,8 @@ class ChronoRSIRunner:
                     "raw_e_value": dec.raw_e_value,
                     "log_e_value": dec.log_e_value,
                     "p_value": p_val,
+                    "mc_audit_seed": dec.mc_audit_seed,
+                    "rand_mode": dec.rand_mode,
                     "threshold_e": dec.threshold_e,
                     "alpha_k": dec.alpha_k,
                     "n_active_units": n_active_units,
@@ -1028,6 +1169,7 @@ class ChronoRSIRunner:
                         pair_seed=self.cfg.seed + int(round_num * 101),
                         match_base_margin=self.cfg.match_base_margin,
                         use_exact_abs_env=self.cfg.use_exact_abs_env,
+                        exact_ts_match=self.cfg.exact_ts_match,
                     )
                 else:
                     ent_s, ent_w, raw_ent, fg, vg = cand_wf.compare_against_base_envelope(base_wf, self.ctx)
@@ -1045,14 +1187,13 @@ class ChronoRSIRunner:
             self.timing["time_wf_eval_s"] += time.time() - t_wf
 
             if self.cfg.gate_mode == "cal_ebh":
-                perm_sd = self.cfg.seed * 10007 + round_num * 997 + cand_seq_idx * 37
                 dec, p_val = self.gate.score_candidate_calibrated(
                     ent_s if use_fc else bg,
                     fg,
                     mdl,
                     active_fold_mask=f_mask,
                     n_perm=self.cfg.n_perm_rand,
-                    perm_seed=perm_sd,
+                    perm_seed=None,
                 )
             else:
                 dec = self.gate.score_candidate_evalue(
@@ -1082,6 +1223,8 @@ class ChronoRSIRunner:
                 "raw_e_value": dec.raw_e_value,
                 "log_e_value": dec.log_e_value,
                 "p_value": p_val,
+                "mc_audit_seed": dec.mc_audit_seed,
+                "rand_mode": dec.rand_mode,
                 "threshold_e": dec.threshold_e,
                 "alpha_k": dec.alpha_k,
                 "n_active_units": n_active_units,
@@ -1222,6 +1365,9 @@ class ChronoRSIRunner:
                     else:
                         rec["accepted"] = False
                         rec["reason"] = f"redundant_after_update(inc_fg={inc_mean:+.5f})"
+
+        if not self.cfg.use_deferred_pool:
+            deferred_pool.clear()
 
         all_list = pregate_dropped + [new_records[k] for k in new_order_keys]
         return acc_list, all_list, cur_wf
@@ -1471,6 +1617,8 @@ class ChronoRSIRunner:
                     n=self.eff_cands_per_round,
                     rng=rand_rng,
                     enable_text_stats=self.cfg.enable_text_stats,
+                    matched_burst_grid=self.cfg.matched_burst_grid,
+                    full_grammar=self.cfg.full_grammar_random,
                 )
             else:
                 # 1. Inner-loop Diagnostics — STRICTLY on exposed_mask when firewall enabled (skipped in `none` ablation)

@@ -1,0 +1,51 @@
+\begin{table*}[t]
+\centering
+\begin{minipage}[t]{0.475\textwidth}
+\centering
+\caption{Historical \texttt{Fold-Sig} \texttt{Def.\ e-BH*} ablations (16t, LGB \%; R0.5/R1$=$0/1 call) \& 3-Seed $\Delta$ (per-task in Tables~\ref{tab:app_ablations_16}, \ref{tab:app_3seed_matrix}).}
+\label{tab:ablations_v7}
+\vspace{-2pt}
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{0.84}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Variant & R0.5/R1 & WH-13 & All-16 & Feats & 3-Seed $\Delta$ (pp) \\
+\midrule
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Scalar)} & 0.0/+16.5 & +28.97 & +24.49 & 3.50 & \textbf{Ref (+46.5\%)} \\
+CRSI-CartProfile (+CART) & 0.0/+14.9 & +26.59 & +23.60 & 3.12 & {\scriptsize -2.0 [-6.2,+1.5]} \\
+CRSI-NoFeedback (Open) & 0.0/+15.0 & +28.39 & +24.25 & 3.50 & {\scriptsize \warncell{-7.8 [-17.9,-0.1]}} \\
+DFS-Gated (Same Budget) & 0.0/+15.7 & +26.55 & +22.18 & 3.56 & {\scriptsize -2.3 [-5.3,+0.4]} \\
+Random-DSL (0 LLM) & 0.0/+12.5 & +22.77 & +19.64 & 3.25 & {\scriptsize \warncell{-8.0 [-16.1,-2.2]}} \\
+\rowcolor{ourrow}\textbf{Freq-SrcOnly LODO} & +15.9/+20.7 & +27.89 & +24.40 & 4.06 & {\scriptsize -3.0 [-9.2,+0.5]} \\
+Fixed-Heuristic LODO & +15.4/+20.8 & +29.14 & +23.68 & 4.06 & {\scriptsize -2.5 [-10.8,+2.8]} \\
+\bottomrule
+\end{tabular}%
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.505\textwidth}
+\centering
+\caption{Generator $\times$ Gate cost \& safety summary (16t Disc [$^*$24t]; 24t 8t Srv; $^\dagger$physically verified in Table~\ref{tab:app_v26_compact_and_phys}b).}
+\label{tab:system_cost_v7}
+\vspace{-2pt}
+\setlength{\tabcolsep}{2.1pt}
+\renewcommand{\arraystretch}{0.84}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Generator $\times$ Gate & WH-13 & Clean & Calls & Cost & Disc(s) & Srv(ms) & Crash & AdmLk \\
+\midrule
+DFS-2Hop (Static) & +28.2 & +28.2 & 0.0 & \$0.000 & 27.2 & 5,516 & 0.0\% & 0.0\% \\
+RandDSL-Full-Match* (FS) & +24.3 & +24.3 & 0.0 & \$0.000 & 109.4$^*$ & 312$^*$ & 0.0\% & 0.0\% \\
+GPU HeteroGNN & +11.9 & +11.9 & 0.0 & \$0.000 & 51.7 & n/a & 0.0\% & 0.0\% \\
+FreeForm-SQL* (Val) & +28.0 & +24.2 & 6.0 & \$0.016 & 265.8 & n/a & \alertcell{26.9\%} & \alertcell{11.5\%$^\dagger$} \\
+RelAgent-SQL (Val) & +29.9 & +29.9 & 14.4 & \$0.025 & 425.9 & n/a & \alertcell{18.1\%} & \alertcell{3.4\%$^\dagger$} \\
+RelAgent+Def./M* (Live) & +23.2/+24.5 & +23.2/+24.5 & 15.1 & \$0.024 & 306/206 & n/a & \alertcell{17.4/16.7\%} & \safecell{\textbf{0.0\%}} \\
+CAAFE-Greedy (DSL) & +31.8 & +31.8 & 6.0 & \$0.017 & 222.2 & n/a & 0.0\% & 0.0\% \\
+\rowcolor{ourrow}\textbf{CRSI (FS-M*, 16t)} & \textbf{+28.1} & \textbf{+28.1} & 6.0 & \$0.015 & 204.7 & \textbf{324} & \safecell{\textbf{0.0\%}} & \safecell{\textbf{0.0\%}} \\
+\bottomrule
+\end{tabular}%
+}
+\end{minipage}
+\vspace{-4pt}
+\end{table*}

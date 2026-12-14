@@ -1,0 +1,55 @@
+\begin{table*}[t]
+\centering
+\caption{Complete 18-run (6 tasks $\times$ 3 full-search seeds) paired normalized LightGBM gain (\%$\uparrow$) matrix across all 7 variants (\texttt{Freq-M} uses strictly target-blind source-only LODO libraries), with estimand-matched run ($N{=}18$), task ($N{=}6$), and DB-equal ($N{=}5$) 95\% bootstrap CIs (10,000 resamples).}
+\label{tab:app_3seed_matrix}
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{0.96}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lc>{\columncolor{ourrow}}rrrrrr>{\columncolor{ourrow}}rr}
+\toprule
+\rowcolor{secbg}\multicolumn{9}{l}{\textbf{(a) Per-Task $\times$ Per-Seed Final Normalized Gain (\%$\uparrow$, Seeds 42 / 43 / 44)}} \\
+Task & Seed & \textbf{CRSI} & CART & NoFeedb & RandDSL & DFS-Gtd & \textbf{Freq-M} & Fixed-M \\
+\midrule
+\texttt{user-ignore} & 42 & +69.24 & +39.99 & +49.94 & +21.98 & +62.52 & +67.23 & +69.75 \\
+\texttt{user-ignore} & 43 & +67.23 & +53.67 & +0.00 & +62.44 & +61.37 & +68.94 & +0.00 \\
+\texttt{user-ignore} & 44 & +53.67 & +68.22 & +0.00 & +0.00 & +57.74 & +0.00 & +68.22 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\texttt{study-adverse} & 42 & +4.20 & +3.93 & +0.89 & +0.00 & +3.50 & +1.85 & +3.39 \\
+\texttt{study-adverse} & 43 & +3.39 & -1.52 & +2.31 & +2.04 & +3.04 & +2.31 & +2.69 \\
+\texttt{study-adverse} & 44 & +1.64 & -0.06 & +2.31 & +0.00 & +3.04 & +2.43 & +3.66 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\texttt{user-churn} & 42 & +30.52 & +27.83 & +30.50 & +28.62 & +29.49 & +30.41 & +30.06 \\
+\texttt{user-churn} & 43 & +31.99 & +30.73 & +30.45 & +29.39 & +29.67 & +30.24 & +29.21 \\
+\texttt{user-churn} & 44 & +28.50 & +28.58 & +30.96 & +30.15 & +29.03 & +30.40 & +30.57 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\texttt{item-sales} & 42 & +52.44 & +50.02 & +53.79 & +42.39 & +35.93 & +53.13 & +52.72 \\
+\texttt{item-sales} & 43 & +51.21 & +51.44 & +53.80 & +49.20 & +38.24 & +51.53 & +53.16 \\
+\texttt{item-sales} & 44 & +52.71 & +53.27 & +53.49 & +47.98 & +38.45 & +52.32 & +53.13 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\texttt{paper-citation} & 42 & +58.23 & +62.32 & +60.85 & +53.07 & +62.30 & +58.30 & +59.39 \\
+\texttt{paper-citation} & 43 & +57.68 & +59.59 & +60.99 & +59.49 & +62.31 & +61.20 & +59.17 \\
+\texttt{paper-citation} & 44 & +58.75 & +61.03 & +60.99 & +61.08 & +62.47 & +59.37 & +59.30 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\texttt{user-engagement} & 42 & +71.36 & +71.24 & +69.71 & +67.89 & +71.58 & +71.41 & +72.34 \\
+\texttt{user-engagement} & 43 & +71.28 & +69.53 & +66.51 & +66.89 & +70.88 & +70.51 & +72.80 \\
+\texttt{user-engagement} & 44 & +72.28 & +71.11 & +68.82 & +68.86 & +73.91 & +71.24 & +71.75 \\
+\midrule
+\multicolumn{2}{l}{\textbf{Mean Across All 18 Runs}} & \textbf{+46.46} & \textbf{+44.50} & \textbf{+38.68} & \textbf{+38.41} & \textbf{+44.19} & \textbf{+43.49} & \textbf{+43.96} \\
+\midrule
+\rowcolor{secbg}\multicolumn{9}{l}{\textbf{(b) Paired Differences (Estimand-Matched Point Estimates \& 95\% Bootstrap CIs: Run $N{=}18$, Task $N{=}6$, DB-Equal $N{=}5$)}} \\
+\multicolumn{3}{l}{Paired Comparison} & \multicolumn{2}{c}{Task-Equal $\Delta$ [Run $N{=}18$ CI]} & \multicolumn{2}{c}{Task-Clustered ($N{=}6$) CI} & \multicolumn{2}{c}{DB-Equal $\Delta$ [DB $N{=}5$ CI]} \\
+\midrule
+\multicolumn{3}{l}{CRSI $-$ Random-DSL (Final)} & \multicolumn{2}{c}{\safecell{+8.05 [+2.15, +16.11]}} & \multicolumn{2}{c}{\safecell{[+1.47, +19.24]}} & \multicolumn{2}{c}{\safecell{+9.00 [+1.57, +22.38]}} \\
+\multicolumn{3}{l}{CRSI $-$ NoFeedback (Final)} & \multicolumn{2}{c}{\safecell{+7.78 [+0.13, +17.91]}} & \multicolumn{2}{c}{[-1.28, +23.73]} & \multicolumn{2}{c}{+9.52 [-1.22, +28.51]} \\
+\multicolumn{3}{l}{CRSI $-$ CART-Slices (Final)} & \multicolumn{2}{c}{+1.97 [-1.48, +6.18]} & \multicolumn{2}{c}{[-0.66, +5.35]} & \multicolumn{2}{c}{+2.18 [-1.00, +6.06]} \\
+\multicolumn{3}{l}{CRSI $-$ DFS-Gated (Final)} & \multicolumn{2}{c}{+2.27 [-0.44, +5.42]} & \multicolumn{2}{c}{[-1.58, +7.66]} & \multicolumn{2}{c}{+1.17 [-1.94, +4.81]} \\
+\multicolumn{3}{l}{Freq-SrcOnly $-$ Cold (Round 1)} & \multicolumn{2}{c}{\safecell{+10.11 [+1.82, +20.81]}} & \multicolumn{2}{c}{\safecell{[+0.65, +24.53]}} & \multicolumn{2}{c}{\safecell{+11.74 [+0.39, +29.16]}} \\
+\multicolumn{3}{l}{Fixed-Heur.\ $-$ Cold (Round 1)} & \multicolumn{2}{c}{\safecell{+6.37 [+0.57, +15.41]}} & \multicolumn{2}{c}{\safecell{[+0.59, +13.70]}} & \multicolumn{2}{c}{\safecell{+7.39 [+0.46, +16.17]}} \\
+\multicolumn{3}{l}{Freq-SrcOnly $-$ Fixed-Heur.\ (R1)} & \multicolumn{2}{c}{+3.74 [-0.75, +11.74]} & \multicolumn{2}{c}{[-0.34, +11.07]} & \multicolumn{2}{c}{+4.35 [-0.23, +13.10]} \\
+\multicolumn{3}{l}{Freq-SrcOnly $-$ Fixed-Heur.\ (AUDC)} & \multicolumn{2}{c}{+1.23 [-4.13, +9.33]} & \multicolumn{2}{c}{[-2.40, +7.03]} & \multicolumn{2}{c}{+1.60 [-2.65, +8.53]} \\
+\multicolumn{3}{l}{Freq-SrcOnly $-$ Fixed-Heur.\ (Fin)} & \multicolumn{2}{c}{-0.47 [-11.75, +10.97]} & \multicolumn{2}{c}{[-0.97, +0.03]} & \multicolumn{2}{c}{-0.54 [-1.04, -0.04]} \\
+\bottomrule
+\multicolumn{9}{l}{\scriptsize Notes: DB-equal weights the 5 databases equally (averaging \texttt{user-churn} and \texttt{item-sales} in \texttt{rel-hm}); with $N_{\mathrm{DB}}{=}5$, an exact two-sided DB sign-flip test has minimum $p{=}2/32{=}0.0625$. Excluding \texttt{user-ignore}, \texttt{CRSI$-$NoFeedback} averages $-0.01\%$ across the other 5 tasks.} \\
+\end{tabular}%
+}
+\end{table*}

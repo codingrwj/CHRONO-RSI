@@ -1,0 +1,51 @@
+\begin{table*}[t]
+\centering
+\begin{minipage}[t]{0.44\textwidth}
+\centering
+\caption{Strictly target-blind source-only LODO library provenance per fold (zero target Cold runs read). Each source task with $\ge 1$ Cold survivor emits 1 deterministic canonical \texttt{au\_*} template per non-\texttt{CompositeOp} survivor plus (when $\ge 2$ survivors) up to 4 LLM anti-unified templates, merged strictly by \texttt{template\_id} across the 5 source DBs (rescuing $+0$ to $+10$ multi-DB templates vs.\ post-hoc filtering).}
+\label{tab:app_lodo_origins}
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.03}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+\rowcolor{secbg} Held-Out DB & Src Adm. & Src Tsk & Src Tpls (Det+LLM) & Resc. \\
+\midrule
+\texttt{rel-f1} & 55 & 11 & \textbf{72} (38+34) & +0 \\
+\texttt{rel-event} & 52 & 10 & \textbf{68} (37+31) & +3 \\
+\texttt{rel-trial} & 49 & 10 & \textbf{65} (34+31) & +0 \\
+\texttt{rel-hm} & 41 & 10 & \textbf{55} (27+28) & +6 \\
+\texttt{rel-arxiv} & 47 & 10 & \textbf{60} (34+26) & +4 \\
+\texttt{rel-stack} & 36 & 9 & \textbf{55} (30+25) & +10 \\
+\midrule
+\textbf{Target-Blind} & \textbf{36--55} & \textbf{9--11} & \textbf{55--72} & \textbf{+23} \\
+\bottomrule
+\end{tabular}%
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.535\textwidth}
+\centering
+\caption{Worked single-run audit trace on \texttt{rel-hm/user-churn} (v10 seed 42; $M_{\max}{=}36$, $\alpha{=}0.15$, $|\mathcal{E}_0|{=}29{,}123$, $|\mathcal{E}_{1..6}|{\approx}14{,}733$). Reported pair counts are \textbf{active nonzero pairs $P_{\mathrm{nz}}$} ($|D_p| > 10^{-12}$, which varies with each candidate's feature sparsity inside the fixed candidate-independent pair pool $P$). Pre-gate 3-way auditing catches same-day tie-breaking in v10 \texttt{LastKStats} before cohort testing ($P_{\mathrm{nz}}{=}0, E_i{=}0$; eliminated by mandatory secondary tie-breaking in Table~\ref{tab:app_grammar}); Eq.~\eqref{eq:deferred_ebh} batch cutoffs step $80$ (R1, $k^*{=}3$) $\to 60$ (R3) $\to 48$ (R4) $\to 40$ (R6).}
+\label{tab:app_worked_trace}
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{clrrrrl}
+\toprule
+\rowcolor{secbg} Rd & Candidate Operator & MDL & Active $P_{\mathrm{nz}}$ & $p_i^{\mathrm{rand}}$ & $E_i^{\mathrm{cal}}$ & Decision / Thr. \\
+\midrule
+R1 & \texttt{LastKStats(trend\_last\_vs\_prev)} & 2.35 & 0 & 1.00000 & 0.0 & \alertcell{Pre-gate PIT reject} \\
+R1 & \texttt{RecencyStats(days\_since\_last)} & 1.75 & 1,742 & 0.00025 & 0.0 & Unstable ($\mathbb{I}{=}0$) \\
+\rowcolor{ourrow}R1 & \texttt{ExpDecayAgg(sum)} & 2.35 & 2,052 & 0.00005 & 240.0 & \safecell{Admit ($\ge$80)} \\
+\rowcolor{ourrow}R1 & \texttt{BurstRatio(count)} & 3.05 & 1,955 & 0.00005 & 240.0 & \safecell{Admit ($\ge$80)} \\
+\rowcolor{ourrow}R1 & \texttt{DiversityStats(distinct\_count)} & 3.10 & 1,868 & 0.00005 & 240.0 & \safecell{Admit ($\ge$80)} \\
+R2 & \texttt{RecencyStats(inter\_arrival\_mean)} & 2.10 & 4,646 & 0.03325 & 0.0 & Rejected ($E_i{=}0$) \\
+\rowcolor{ourrow}R3 & \texttt{RecencyStats(active\_span\_days)} & 2.10 & 5,157 & 0.00095 & 120.0 & \safecell{Admit ($\ge$60)} \\
+R3 & \texttt{BurstRatio(rate\_ratio)} & 3.05 & 4,848 & 0.02320 & 8.6 & Deferred ($<\text{thr}$) \\
+\rowcolor{ourrow}R4 & \texttt{WindowAgg(mean)} & 1.85 & 4,830 & 0.00180 & 120.0 & \safecell{Admit ($\ge$48)} \\
+\rowcolor{ourrow}R6 & \texttt{RecencyStats(inter\_arrival\_cv)} & 2.10 & 5,515 & 0.00005 & 240.0 & \safecell{Admit ($\ge$40)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{minipage}
+\end{table*}

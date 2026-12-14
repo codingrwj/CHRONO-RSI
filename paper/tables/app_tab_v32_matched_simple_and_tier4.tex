@@ -1,0 +1,75 @@
+\begin{table*}[t]
+\centering
+\caption{\textbf{Matched-Stream, Common-Budget ($k{\le}4$) Locked Live Comparison vs.\ Out-of-DB Tuned Simple Selectors, Unified All-8-DB Frozen \texttt{Exact-TS} Policy \& Tier-4 Holdout.} \textbf{Panels (a1--a2)}: Top compares matched AST streams (72 util $+$ 24 null runs; skipping \texttt{CompositeOp} if a parent was declined). Middle compares \textbf{unconstrained locked live} \texttt{MatchBonf*} vs.\ out-of-DB tuned \texttt{Live Simple-WF-T} (138 live runs) alongside exact seed-42 24-task batch serving latency (\texttt{Med/Mean/MAX}, Table~\ref{tab:app_v27_serving_24tasks}). Bottom locks live selectors at a \textbf{common feature budget ($k{\le}4$, exact sequential live early-stop)} across all 24 warehouse tasks $\times$ 3 seeds ($=$72 runs) and Prospective DBs~7--8, alongside the unified zero-tuning \textbf{Frozen \texttt{Exact-TS MatchBonf*}} policy (\texttt{(fold\_id, ts\_bucket)} pairing; full 72 all-8-DB live utility runs $+$ 72 $k{\le}4$ runs $+$ 48 all-8-DB null runs). \textbf{Panel (b)}: \textbf{Tier-4 Autocomplete Holdout} (5 fresh entity-table tasks across 4 existing DBs; target/alias columns masked at DuckDB view creation, App.~\ref{app:repro}; 0\% crashes, \textbf{0/147} failed 3-cutoff $+$ \textbf{0/135} direct interior prefix checks), reporting live \texttt{Exact-TS Match*} utility (+3.63/+6.10\%, 19.0\,ms med., 1.75\,s max) and nulls (\textbf{0/12} \texttt{Match*}, \textbf{1/12} \texttt{Def.*} vs.\ 6/12 live / 5/12 stream \texttt{Fold-Sig}).}
+\label{tab:app_v32_matched_simple}
+\setlength{\tabcolsep}{1.6pt}
+\renewcommand{\arraystretch}{0.83}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+\rowcolor{secbg}\multicolumn{10}{l}{\textbf{(a1) Strict 8-Fold LODO: Matched-Stream (Top), Unconstrained Live (Middle), Common-Budget $k{\le}4$ Live \& \texttt{Exact-TS} (Bottom)}} \\
+Selector & Out-DB $\tau$ & Null $k/24$ [Exact CP] & Null DBs [CP] & Feats & Serve (Med/Mn/Max) & 8-DB LGB & $\Delta_{\mathrm{LGB}}$ (M*$-$Sel., CI, $p_f$) & 8-DB CB & $\Delta_{\mathrm{CB}}$ (M*$-$Sel., CI, $p_f$) \\
+\midrule
+\rowcolor{ourrow}\textbf{MatchBonf* (Stream, 0-Tuning)} & 0-tuning & \warncell{4/24 (16.7\%) [4.7,37.4]} & 3/8 [8.5,75.5] & 4.72 & n/a & +31.23\% & Ref (Stream) & +31.12\% & Ref (Stream) \\
+\rowcolor{ourrow}\textbf{Def.\ e-BH* (Stream, 0-Tuning)} & 0-tuning & \warncell{4/24 (16.7\%) [4.7,37.4]} & 3/8 [8.5,75.5] & 5.29 & n/a & +31.71\% & -0.48 [-1.05,-0.11] (2/8, $p_f{=}0.031$) & +31.61\% & -0.49 [-1.10,-0.10] (2/8, $p_f{=}0.031$) \\
+Simple-ProbThr (Same Probe, Out-DB $\tau_p$) & $p\le 0.0001$ & \safecell{2/24 (8.3\%) [1.0,27.0]} & 1/8 [0.3,52.7] & 4.32 & n/a & +30.89\% & +0.34 [-0.20,+1.09] (6/8, $p_f{=}0.500$) & +30.77\% & +0.35 [-0.22,+1.11] (6/8, $p_f{=}0.484$) \\
+Simple-ZThr (Same Probe, Out-DB $\tau_z$) & $z\ge 3.0\text{--}3.5$ & \safecell{3/24 (12.5\%) [2.7,32.4]} & 2/8 [3.2,65.1] & 4.53 & n/a & +29.70\% & +1.53 [+0.05,+4.40] (6/8, $p_f{=}0.031$) & +29.58\% & +1.54 [+0.07,+4.37] (7/8, $p_f{=}0.016$) \\
+Simple-Unpaired-Thr (No Swap, Out-DB $\tau$) & $t_{\mathrm{unp}}\ge 8.0$ & \alertcell{11/24 (45.8\%) [25.6,67.2]} & 5/8 [24.5,91.5] & 2.53 & n/a & +25.30\% & \textbf{+5.93 [+2.18,+10.60] (8/8, $p_f{=}0.008$)} & +25.14\% & \textbf{+5.98 [+2.18,+10.79] (8/8, $p_f{=}0.008$)} \\
+Simple-WF-T (Stream CV $t$, Out-DB $\tau$) & $t_{\mathrm{wf}}\ge 2.0\text{--}3.0$ & \warncell{4/24 (16.7\%) [4.7,37.4]} & 3/8 [8.5,75.5] & 4.97 & n/a & +31.68\% & -0.45 [-1.39,+0.54] (2/8, $p_f{=}0.406$) & +31.43\% & -0.31 [-1.19,+0.81] (2/8, $p_f{=}0.602$) \\
+Simple-WF-Rel (Stream CV $\Delta$, Out-DB $\tau$) & $\Delta_{\mathrm{wf}}\ge 1.0\text{--}1.5$\,pp & \safecell{1/24 (4.2\%) [0.1,21.1]} & 1/8 [0.3,52.7] & 3.90 & n/a & +32.45\% & -1.22 [-3.49,+0.25] (4/8, $p_f{=}0.312$) & +32.40\% & -1.28 [-3.54,+0.26] (4/8, $p_f{=}0.234$) \\
+\arrayrulecolor{black!25}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}\textbf{Live MatchBonf* (Full, Fold-Sig)} & 0-tuning & \warncell{6/24 (25.0\%) [9.8,46.7]} & 4/8 [15.7,84.3] & \textbf{3.64} & 324/1945/24.6s & +31.55\% & Ref (Live Full) & +31.11\% & Ref (Live Full) \\
+Live Simple-WF-T (Full, Out-DB $\tau$) & $t_{\mathrm{wf}}\ge 2.0\text{--}3.0$ & \warncell{4/24 (16.7\%) [4.7,37.4]} & 3/8 [8.5,75.5] & 4.79 & 410/1455/20.3s & +32.16\% & -0.61 [-2.48,+1.02] (2/8, $p_f{=}0.609$) & +32.22\% & -1.12 [-3.29,+0.72] (1/8, $p_f{=}0.406$) \\
+\arrayrulecolor{black!25}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}\textbf{Live MatchBonf* (Cap $k{\le}4$, 0-Tuning)} & 0-tuning & \warncell{6/24 (Fold-Sig)} & 4/8 [15.7,84.3] & \textbf{2.85} & \textbf{268/379/1.58s} & \textbf{+30.99\%} & Ref (Cap $k{\le}4$) & \textbf{+30.51\%} & Ref (Cap $k{\le}4$) \\
+Live Simple-WF-T (Cap $k{\le}4$, Out-DB $\tau$) & $t_{\mathrm{wf}}\ge 2.0\text{--}3.0$ & \warncell{4/24 (16.7\%) [4.7,37.4]} & 3/8 [8.5,75.5] & 3.12 & 290/488/3.91s & +30.22\% & \textbf{+0.76 [-1.62,+2.98] (5/8, $p_f{=}0.547$)} & +30.25\% & +0.26 [-2.20,+2.15] (5/8, $p_f{=}0.875$) \\
+\rowcolor{ourrow}\textbf{Frozen Exact-TS Match* (Full, All 8 DBs)} & 0-tuning & \safecell{0/24 (0.0\%) [0.0,14.2]} & \safecell{0/8 [0.0,36.9]} & \textbf{3.85} & \textbf{242/1390/14.8s} & \textbf{+31.44\%} & -0.72 [-2.69,+0.84] vs.\ WF-T (3/8) & \textbf{+31.36\%} & -0.86 [-2.81,+0.70] (2/8) \\
+\rowcolor{ourrow}\textbf{Frozen Exact-TS Match* (Cap $k{\le}4$, All 8 DBs)} & 0-tuning & \safecell{0/24 (0.0\%) [0.0,14.2]} & \safecell{0/8 [0.0,36.9]} & \textbf{2.93} & \textbf{219}/545/\textbf{3.49s} & +29.49\% & -0.73 [-2.73,+0.75] vs.\ WF-T4 (5/8) & +29.40\% & -0.85 [-3.12,+1.06] (5/8) \\
+\rowcolor{ourrow}\textbf{Exact-TS Def.\ e-BH* (Live Nulls, Retrosp.)} & 0-tuning & \safecell{0/24 (0.0\%) [0.0,14.2]} & \safecell{0/8 [0.0,36.9]} & \multicolumn{6}{l}{\emph{All-8-DB nulls: 0/24 (0/593); matched \texttt{ExTS-Match*} vs.\ \texttt{ExTS-FullRnd*} (1/24 null): \textbf{+2.64 [+0.82,+4.72] pp} (7/8 DBs, sign $p{=}0.070$, $p_f{=}0.023$)}} \\
+\midrule
+\rowcolor{secbg}\multicolumn{10}{l}{\textbf{(a2) Strict Prospective Split: Tune Strictly on DBs~1--6 $\to$ Locked Eval on Fresh DBs~7--8 (\texttt{rel-ratebeer} + \texttt{rel-amazon})}} \\
+Selector & DB1--6 $\tau$ & Null $k/6$ & \texttt{RB} / \texttt{AMZ} Null & Feats & Serve (Mn/Max) & 2-DB LGB & \texttt{RB} / \texttt{AMZ} LGB & 2-DB CB & $\Delta_{\mathrm{LGB}}$ (M*$-$Sel., RB / AMZ) \\
+\midrule
+\rowcolor{ourrow}\textbf{MatchBonf* (Stream, 0-Tuning)} & 0-tuning & 2/6 (33.3\%) & 0/3 / 2/3 & 7.38 & n/a & +40.27\% & +47.25\% / +33.28\% & +40.49\% & Ref \\
+\rowcolor{ourrow}\textbf{Def.\ e-BH* (Stream, 0-Tuning)} & 0-tuning & 2/6 (33.3\%) & 0/3 / 2/3 & 7.96 & n/a & +40.33\% & +47.47\% / +33.19\% & +40.58\% & -0.07 (RB -0.22, AMZ +0.08) \\
+Simple-ProbThr (Same Probe, Out-DB $\tau_p$) & $p\le 0.0001$ & 2/6 (33.3\%) & 0/3 / 2/3 & 6.75 & n/a & +40.09\% & +47.14\% / +33.03\% & +40.29\% & +0.18 (RB +0.11, AMZ +0.25) \\
+Simple-ZThr (Same Probe, Out-DB $\tau_z$) & $z\ge 3.00$ & 2/6 (33.3\%) & 0/3 / 2/3 & 7.54 & n/a & +40.25\% & +47.30\% / +33.21\% & +40.51\% & +0.01 (RB -0.04, AMZ +0.07) \\
+Simple-Unpaired-Thr (No Swap, Out-DB $\tau$) & $t_{\mathrm{unp}}\ge 8.0$ & 1/6 (16.7\%) & 0/3 / 1/3 & 4.46 & n/a & +38.36\% & +44.46\% / +32.25\% & +38.44\% & +1.91 (RB +2.80, AMZ +1.02) \\
+Simple-WF-T (Stream CV $t$, Out-DB $\tau$) & $t_{\mathrm{wf}}\ge 2.0$ & 2/6 (33.3\%) & 2/3 / 0/3 & 8.54 & n/a & +41.26\% & +48.69\% / +33.83\% & +41.56\% & -0.99 (RB -1.44, AMZ -0.55) \\
+Simple-WF-Rel (Stream CV $\Delta$, Out-DB $\tau$) & $\Delta_{\mathrm{wf}}\ge 1.5$\,pp & 0/6 (0.0\%) & 0/3 / 0/3 & 4.54 & n/a & +40.47\% & +48.41\% / +32.53\% & +40.76\% & -0.20 (RB -1.15, AMZ +0.75) \\
+\arrayrulecolor{black!25}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}\textbf{Live MatchBonf* (Full, Fold-Sig)} & 0-tuning & 3/6 (50.0\%) & 0/3 / 3/3 & \textbf{5.83} & 5278/24.6s & +40.60\% & +48.01\% / +33.19\% & +40.80\% & Ref (Live Full) \\
+Live Simple-WF-T (Full, DB1--6 $\tau$) & $t_{\mathrm{wf}}\ge 2.0$ & 2/6 (33.3\%) & 2/3 / 0/3 & 8.42 & 3864/20.3s & +41.12\% & +48.63\% / +33.61\% & +41.45\% & -0.52 (RB -0.62, AMZ -0.42) \\
+\arrayrulecolor{black!25}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}\textbf{Live MatchBonf* (Cap $k{\le}4$, 0-Tuning)} & 0-tuning & 3/6 (Fold-Sig) & 0/3 / 3/3 & \textbf{3.88} & \textbf{696/1.58s} & \textbf{+39.13\%} & \textbf{+47.32\% / +30.94\%} & \textbf{+39.30\%} & Ref (Cap $k{\le}4$) \\
+Live Simple-WF-T (Cap $k{\le}4$, DB1--6 $\tau$) & $t_{\mathrm{wf}}\ge 2.0$ & 2/6 (33.3\%) & 2/3 / 0/3 & 4.00 & 1002/3.91s & +37.81\% & +46.61\% / +29.01\% & +37.84\% & \textbf{+1.32 (RB +0.71, AMZ +1.93)} \\
+\arrayrulecolor{black!25}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}\textbf{Live Exact-TS MatchBonf* (Full, 0-Tuning)} & 0-tuning & \safecell{\textbf{0/6 (0.0\%)}} & \safecell{\textbf{0/3 / 0/3}} & \textbf{5.62} & \textbf{3602/14.84s} & \textbf{+40.70\%} & +48.01\% / +33.38\% & \textbf{+40.90\%} & -0.42 vs.\ WF-T (+0.10 FS) \\
+\rowcolor{ourrow}\textbf{Live Exact-TS MatchBonf* (Cap $k{\le}4$, 0-Tuning)} & 0-tuning & \safecell{\textbf{0/6 (0.0\%)}} & \safecell{\textbf{0/3 / 0/3}} & \textbf{3.88} & 1237/\textbf{3.49s} & \textbf{+39.47\%} & \textbf{+47.25\% / +31.69\%} & \textbf{+39.67\%} & \textbf{+1.66 vs.\ WF-T (RB +0.64, AMZ +2.68)} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrrrrr}
+\toprule
+\rowcolor{secbg}\multicolumn{12}{l}{\textbf{(b) Tier-4 RelBench v2 Autocomplete Holdout (5 Fresh Tasks Across 4 Existing DBs $\times$ 3 Seeds; Live Cols.\ 4--8, Stream Cols.\ 9--11)}} \\
+Domain & Fresh Tier-4 Task (Met) & DFS-2H & \texttt{ExTS-M*} & \texttt{FS-M*} & \texttt{Def.*} & \texttt{FullRnd*} & \texttt{Live WF-T} & \texttt{ProbThr} & \texttt{UnpThr} & \texttt{WF-T} (Str.) & 3-Cut PIT \\
+\midrule
+Clinical & \texttt{studies-has\_dmc} (AUC) & +5.62\% (29f) & \textbf{+4.47\%} (2.3f) & +3.72\% (2.0f) & +4.32\% (2.7f) & +3.72\% (2.3f) & \textbf{+4.06\%} (3.3f) & +3.10\% (1.7f) & +0.00\% (0.0f) & +5.23\% (3.7f) & \safecell{10f, 0/30} \\
+Clinical & \texttt{studies-enrollment} (MAE) & +0.02\% (29f) & \textbf{+0.01\%} (1.7f) & +0.01\% (1.3f) & +0.01\% (1.3f) & +0.01\% (1.7f) & \textbf{+0.02\%} (3.0f) & +0.01\% (1.3f) & +0.01\% (1.3f) & +0.02\% (3.3f) & \safecell{4f, 0/12} \\
+Ads & \texttt{searchinfo-loggedon} (AUC) & +19.86\% (35f) & \textbf{+1.47\%} (2.3f) & +4.92\% (1.7f) & +1.04\% (2.7f) & +8.22\% (3.7f) & \textbf{+0.00\%} (0.0f) & +1.21\% (2.3f) & +4.53\% (0.7f) & +4.99\% (0.3f) & \safecell{12f, 0/36} \\
+Social & \texttt{event\_interest-int.} (AUC) & +11.04\% (25f) & \textbf{+3.14\%} (1.0f) & +2.78\% (1.0f) & +3.39\% (2.0f) & +3.00\% (1.0f) & \textbf{+3.56\%} (1.3f) & +3.17\% (1.3f) & +0.00\% (0.0f) & +3.41\% (1.3f) & \safecell{4f, 0/12} \\
+Beverages & \texttt{beer\_ratings-score} (MAE) & +9.67\% (38f) & \textbf{+9.08\%} (5.0f) & +8.29\% (5.3f) & +9.11\% (5.3f) & +2.59\% (4.0f) & \textbf{+9.68\%} (5.0f) & +8.29\% (5.3f) & +8.16\% (3.7f) & +8.22\% (3.3f) & \safecell{19f, 0/57} \\
+\midrule
+\rowcolor{ourrow}\multicolumn{2}{l}{\textbf{Tier-4 5-Task Mean (LGB, 4 Existing DBs)}} & +9.24\% (31.2f) & \textbf{+3.63\%} (2.47f) & +3.94\% (2.3f) & +3.58\% (2.8f) & +3.51\% (2.5f) & +3.46\% (2.5f) & +3.16\% & +2.54\% & +4.37\% & \safecell{\textbf{49f, 0/147}} \\
+\multicolumn{2}{l}{Tier-4 Batch Serving Med./Mean (ms, s42)} & 225/3315 & \textbf{19.0/496} & 23.6/538 & 19.3/740 & n/a & 15.1/418 & n/a & n/a & n/a & 11.9$\times$ RoM \\
+\multicolumn{2}{l}{Tier-4 Pred-Null FWER (Fold-Sig / Orig-8 $\tau$, 12r)} & n/a & \safecell{\textbf{0/12 (0\%)}} & \alertcell{6/12 (50\%) [5/12 str.]} & \alertcell{5/12 (42\%)} & n/a & \safecell{0/12 (0\%)} & \alertcell{5/12 (42\%)} & \alertcell{6/12 (50\%)} & \safecell{0/12 (0\%)} & 0.0\% crash \\
+\rowcolor{ourrow}\multicolumn{2}{l}{\textbf{Tier-4 Pred-Null FWER (Live Exact-TS, 12r)}} & n/a & \safecell{\textbf{0/12 (0\%)}} & n/a & \safecell{1/12 (8.3\%)} & n/a & \safecell{0/12 (0\%)} & \multicolumn{4}{l}{\emph{\texttt{Match*}: 0/12 (0/4 DBs, 0/231); \texttt{Def.*}: 1/12 (8.3\%, 1/4 DBs, 1/229); WF-Rel 4/12}} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\parbox{\textwidth}{\scriptsize \textbf{Key Takeaways \& Deployment Choice:} (1)~\emph{Unified Zero-Tuning \texttt{Exact-TS MatchBonf*} Across All 8 Warehouses (72 Live Runs, Designed Post-Amazon Diagnosis)}: stratifying pairs by \texttt{(fold\_id, ts\_bucket)} achieves \textbf{+31.44\% LGB / +31.36\% CB} (3.85f, 9.8$\times$ compression; DBs~7--8 \textbf{+40.70\% / +40.90\%}), matching \texttt{DFS-2H} ($-0.22$\,pp LGB, $+0.17$\,pp CB) and \texttt{Fold-Sig} ($-0.11$\,pp LGB, $+0.25$\,pp CB), beating \textbf{matched} \texttt{Exact-TS FullRnd*} (+28.80/+28.83\%, 4.12f, 1/24 null) by \textbf{+2.64 [+0.82,+4.72]\,pp} LGB (+2.53 [+0.82,+4.51] CB, 7/8 DBs, sign $p{=}0.070$, $p_f{=}0.023$), matching out-of-DB tuned \texttt{Live WF-T} Full ($-0.72$ [$-2.69,+0.84$], 1.24$\times$ fewer features), improving seed-42 batch materialization median (\textbf{242} vs.\ 410\,ms), mean (\textbf{1,390} vs.\ 1,455\,ms), ex-23 mean (\textbf{805} vs.\ 1,476\,ms), and MAX (\textbf{14.84} vs.\ 20.33\,s) while \texttt{Live WF-T} Full has lower p90 (\textbf{1,428} vs.\ 3,196\,ms; 12/24 tasks faster), and reducing all-8-DB predictive nulls (retrospective, incl.\ Amazon) to \textbf{0/24 (0.0\%, CP [0.0,14.2]\%, 0/8 DBs [0.0,36.9]\%)} for \emph{both} \texttt{Match*} (0/580) and \texttt{Def.*} (0/593) vs.\ 4/24 (3/8 DBs) \texttt{Live WF-T}. On post-repair Tier-4 (fresh tables in 4 existing DBs), \texttt{Exact-TS Match*} reaches \textbf{+3.63\% LGB / +6.10\% CB} (19.0\,ms med., 1.75\,s max; vs.\ \texttt{Live WF-T} +3.46\% / 2.05\,s) with \textbf{0/12} nulls (\texttt{Exact-TS Def.*} \textbf{1/12}, 8.3\%, 1/4 DBs vs.\ 6/12 \texttt{Fold-Sig}). (2)~\emph{Common Feature Budget ($k{\le}4$) \& Materialization Tails}: Locked at common $k{\le}4$, \texttt{Fold-Sig Match*} ($k{\le}4$) reaches \textbf{+30.99\%} vs.\ +30.22\% \texttt{Live WF-T} ($k{\le}4$) (\textbf{+0.76} [-1.62,+2.98], 5/8 DBs, med.\ 268 vs.\ 290\,ms, mean 379 vs.\ 488\,ms, p90 820 vs.\ 905\,ms, MAX 1.58 vs.\ 3.91\,s [2.47$\times$ tighter than \texttt{WF-T} ($k{\le}4$); static \texttt{Fix4} 1.44\,s / \texttt{Pos5} 1.54\,s have lower MAX at 100\%/66.7\% nulls]), while frozen \textbf{\texttt{Exact-TS Match*} ($k{\le}4$)} (+29.49/+29.40\%, 2.93f, \textbf{0/24} nulls) wins 5/8 DBs ($-0.73$ [$-2.73,+0.75$], driven by \texttt{paper-citation}'s 5th slot), beats \texttt{WF-T} ($k{\le}4$) on DBs~7--8 (+39.47 vs.\ +37.81\% = \textbf{+1.66\,pp} LGB, +1.83\,pp CB), and cuts median (\textbf{219} vs.\ 290\,ms) and MAX (\textbf{3.49} vs.\ 3.91\,s) while \texttt{WF-T} ($k{\le}4$) leads mean (488 vs.\ 545\,ms) and p90 (905 vs.\ 1,120\,ms). (3)~\emph{Within-probe \& unpaired controls}: \texttt{UnpThr} loses $-5.93$\,pp on 8/8 DBs ($p_f{=}0.008$, 11/24 null); zero-tuning \texttt{Match*} beats \texttt{ZThr} (+1.53\,pp LGB 6/8 $p_f{=}0.031$, CB +1.54 7/8 $p_f{=}0.016$) and matches \texttt{ProbThr} (+0.34\,pp [$-$0.20,+1.09], 6/8); Tier-4 stream means are +3.42\% (\texttt{Match*}), +3.69\% (\texttt{Def.*}), and +4.05\% (\texttt{ZThr}).}
+\vspace{-4pt}
+\end{table*}

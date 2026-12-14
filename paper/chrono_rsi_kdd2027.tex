@@ -14,13 +14,15 @@
 \definecolor{secondbg}{HTML}{DDF0F5}  % Soft powder-blue: second-best result
 \definecolor{ourrow}{HTML}{EDF4FC}    % Soft ice-blue: CHRONO-RSI highlight
 \definecolor{secbg}{HTML}{F2F4F7}     % Soft cool gray: section sub-banner
-\definecolor{alertbg}{HTML}{FDECE9}   % Soft rose: FDR breach or PIT leakage
-\definecolor{safebg}{HTML}{E6F5F1}    % Soft mint: zero false discoveries / 100% PIT safe
+\definecolor{alertbg}{HTML}{FDECE9}   % Soft rose: statistically confirmed FDR exceedance (p<0.05) or PIT leakage
+\definecolor{warnbg}{HTML}{FEF5E7}    % Soft amber: descriptive FDP > alpha (no binomial test)
+\definecolor{safebg}{HTML}{E6F5F1}    % Soft mint: zero false discoveries / calibrated
 
 \newcommand{\best}[1]{\cellcolor{bestbg}\textbf{#1}}
 \newcommand{\second}[1]{\cellcolor{secondbg}\underline{#1}}
 \newcommand{\safecell}[1]{\cellcolor{safebg}\textbf{#1}}
 \newcommand{\alertcell}[1]{\cellcolor{alertbg}#1}
+\newcommand{\warncell}[1]{\cellcolor{warnbg}#1}
 \setlength{\fboxsep}{1.4pt}
 
 \newtheorem{assumption}{Assumption}
@@ -38,14 +40,16 @@
 \copyrightyear{2027}
 \acmYear{2027}
 \acmConference[KDD '27]{33rd ACM SIGKDD Conference on Knowledge Discovery and Data Mining}{August 1--5, 2027}{San Jose, CA, USA}
+\acmDOI{}
+\acmISBN{}
 
-% Compact float spacing (strictly preserving ACM sigconf margins and fonts)
-\setlength{\textfloatsep}{4.5pt plus 1.0pt minus 1.0pt}
-\setlength{\dbltextfloatsep}{5.0pt plus 1.0pt minus 1.0pt}
-\setlength{\floatsep}{4.0pt plus 1.0pt minus 1.0pt}
-\setlength{\dblfloatsep}{4.5pt plus 1.0pt minus 1.0pt}
-\setlength{\abovecaptionskip}{2.0pt}
-\setlength{\belowcaptionskip}{0.5pt}
+% Balanced float spacing (preserving ACM sigconf margins and fonts)
+\setlength{\textfloatsep}{3.5pt plus 0.8pt minus 0.8pt}
+\setlength{\dbltextfloatsep}{4.0pt plus 0.8pt minus 0.8pt}
+\setlength{\floatsep}{3.0pt plus 0.8pt minus 0.8pt}
+\setlength{\dblfloatsep}{3.5pt plus 0.8pt minus 0.8pt}
+\setlength{\abovecaptionskip}{1.8pt}
+\setlength{\belowcaptionskip}{0.4pt}
 \renewcommand{\topfraction}{0.92}
 \renewcommand{\dbltopfraction}{0.92}
 \renewcommand{\bottomfraction}{0.85}
@@ -55,7 +59,7 @@
 
 \begin{document}
 
-\title[CHRONO-RSI: Martingale-Gated Relational Feature Discovery]{CHRONO-RSI: Martingale-Gated Recursive Self-Improvement for Leakage-Free Relational Feature Discovery under Temporal Drift}
+\title[CHRONO-RSI: Audited PIT Relational Feature Discovery]{CHRONO-RSI: Audited Point-in-Time Relational Feature Discovery via Frozen Paired-Swap Calibration}
 
 \author{Anonymous Author(s)}
 \affiliation{%

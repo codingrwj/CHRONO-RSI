@@ -1,0 +1,77 @@
+\begin{table*}[t]
+\centering
+\caption{\textbf{Matched-Support Multi-Family Hidden Relational-Signal Discovery (306 Live Runs Across 3 Families)} and \textbf{Both Prospectively Fixed Untouched DBs (\texttt{rel-ratebeer} + \texttt{rel-amazon})}. (a1)~Live search from 0 features across 6 DBs $\times$ 3 seeds ($=$18 trials/method/family) under $Y^{\mathrm{disc}} \sim \mathrm{Bern}(\sigma(\beta_0 + \eta(X_{\mathrm{base}}) + 1.80 S^*_{\perp}(\mathcal{D}_{\mathrm{rel}})))$ orthogonalized neutrally against $X_{\mathrm{base}}$ only (0 handouts, 0 hints, +2 nonlinear hard nulls/round; Prop.~\ref{prop:budget} $M_{\max}\in\{36,48\}$). \texttt{RandDSL-MS} uses the exact full 21-pair \texttt{BurstRatio} window grid $\{(w_s,w_l):w_s{<}w_l\in\{7,14,30,60,90,180,365\}\}$ and full \texttt{RecencyStats} aggregation set matching the LLM grammar identically across all 3 families. \texttt{Hit $\ge$50\%} is strictly defined as $\mathbb{I}\{\Delta_{\mathrm{ora}}\ge 0.005 \wedge \Delta\mathrm{AUC}\ge 0.50\Delta_{\mathrm{ora}} \wedge N_{\mathrm{nat}}\ge 1\}$ (zero/negative-gap trials return 0; Act.\ Mean averages active trials with $\Delta_{\mathrm{ora}}\ge 0.005$: 15/18 Fam.~A, 17/18 Fam.~B, 18/18 Fam.~C). (a2)~Paired 6-DB contrasts separating \emph{DSL expressiveness} (\texttt{RandDSL-MS} $-$ \texttt{DFS-Gtd}) from \emph{LLM guidance under identical support} (\texttt{LLM} $-$ \texttt{RandDSL-MS}). (b)~Full 3-seed breakdown of both prospectively fixed DBs (\texttt{rel-ratebeer} + \texttt{rel-amazon}, 8 tasks, 168 runs).}
+\label{tab:app_v23_undisc_ratebeer}
+\setlength{\tabcolsep}{1.8pt}
+\renewcommand{\arraystretch}{0.75}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\rowcolor{secbg}\multicolumn{9}{l}{\textbf{(a1) Multi-Family Zero-Handout Hidden Relational-Signal Discovery (6 DBs $\times$ 3 Seeds $\times$ 3 Families; +36 Matched-Support \texttt{RandDSL-MS} Runs $=$ 306 Runs)}} \\
+Family / Method (Starts from 0 Feats) & Pool / Act.\ Rec. & Hit $\ge$50\% & Test $\Delta$AUC [6-DB CI] & Max $|r(f,S^*)|$ & Nat.\ F & Null FP & Any-FP & Null FDP [6-DB CI] \\
+\midrule
+\rowcolor{secbg!65}\multicolumn{9}{l}{\emph{Family A: \texttt{ExpDecayAgg(30d)} (1-Hop Overlap w/ DFS)}} \\
+CAAFE-Greedy (Val Reuse) & 97.3 / 93.6\% & 15/15a & +0.0791 [+0.021,+0.144] & 0.688 & 6.28 & \alertcell{7/216} & \alertcell{4/18} & 4.0\% [0.0,8.3] \\
+DFS-Gtd (MatchBonf*) & 99.1 / 94.9\% & 13/15a & +0.0806 [+0.020,+0.145] & 0.704 & 1.67 & \safecell{1/216} & \safecell{1/18} & 5.6\% [0.0,16.7] \\
+\textbf{RandDSL-MS (Matched Supp.)} & 95.3 / 88.1\% & 12/15a & +0.0775 [+0.017,+0.143] & 0.726 & 2.78 & \safecell{1/216} & \safecell{1/18} & 5.6\% [0.0,16.7] \\
+\rowcolor{ourrow}\textbf{LLM (MatchBonf*, Primary)} & 93.7 / 87.3\% & 13/15a & +0.0762 [+0.019,+0.141] & 0.628 & 2.28 & \safecell{1/216} & \safecell{1/18} & 5.6\% [0.0,16.7] \\
+\rowcolor{ourrow}LLM (Def.\ e-BH*, Online) & 93.9 / 86.3\% & 14/15a & +0.0763 [+0.017,+0.141] & 0.657 & 3.78 & \safecell{1/216} & \safecell{1/18} & 5.6\% [0.0,16.7] \\
+\rowcolor{secbg!65}\multicolumn{9}{l}{\emph{Family B: \texttt{BurstRatio(14/180d)} (Non-DFS Acceleration)}} \\
+CAAFE-Greedy (Val Reuse) & 95.1 / 69.2\% & 13/17a & +0.1612 [+0.064,+0.254] & 0.495 & 7.50 & \alertcell{14/216} & \alertcell{7/18} & 8.5\% [1.8,16.3] \\
+DFS-Gtd (MatchBonf*) & 62.0 / 46.3\% & 9/17a & +0.1052 [+0.011,+0.211] & 0.287 & 1.94 & \safecell{1/216} & \safecell{1/18} & 5.6\% [0.0,16.7] \\
+RandDSL-Orig (MatchBonf*) & 89.0 / 63.6\% & 12/17a & +0.1509 [+0.055,+0.245] & 0.552 & 3.67 & \safecell{1/216} & \safecell{1/18} & 1.9\% [0.0,5.6] \\
+\textbf{RandDSL-MS (Matched Supp.)} & 83.4 / 60.8\% & 12/17a & +0.1415 [+0.046,+0.234] & 0.486 & 3.72 & \safecell{1/216} & \safecell{1/18} & 1.9\% [0.0,5.6] \\
+\rowcolor{ourrow}\textbf{LLM (MatchBonf*, Primary)} & 78.5 / 64.8\% & 11/17a & +0.1332 [+0.045,+0.221] & 0.456 & 2.50 & \safecell{3/216} & \safecell{3/18} & 6.0\% [0.0,12.5] \\
+\rowcolor{ourrow}LLM (Def.\ e-BH*, Online) & 84.6 / 76.1\% & 13/17a & +0.1435 [+0.061,+0.226] & 0.524 & 3.72 & \safecell{3/216} & \safecell{3/18} & 3.1\% [0.0,6.5] \\
+\rowcolor{secbg!65}\multicolumn{9}{l}{\emph{Family C: \texttt{InterArrival}/\texttt{Entropy} (Non-DFS Order/Div.)}} \\
+CAAFE-Greedy (Val Reuse) & 78.2 / 76.3\% & 16/18a & +0.1515 [+0.109,+0.191] & 0.442 & 9.00 & \alertcell{23/216} & \alertcell{11/18} & 12.0\% [7.0,15.7] \\
+DFS-Gtd (MatchBonf*) & 72.9 / 71.0\% & 13/18a & +0.1412 [+0.081,+0.196] & 0.256 & 2.33 & \safecell{7/216} & \safecell{3/18} & 5.8\% [0.0,17.3] \\
+RandDSL-Orig (MatchBonf*) & 72.6 / 67.3\% & 13/18a & +0.1407 [+0.074,+0.201] & 0.295 & 2.67 & \safecell{6/216} & \safecell{3/18} & 7.1\% [0.0,21.3] \\
+\textbf{RandDSL-MS (Matched Supp.)} & 72.0 / 67.0\% & 13/18a & +0.1395 [+0.078,+0.197] & 0.263 & 2.78 & \safecell{6/216} & \safecell{3/18} & 6.2\% [0.0,18.5] \\
+\rowcolor{ourrow}\textbf{LLM (MatchBonf*, Primary)} & 69.8 / 70.1\% & 17/18a & +0.1352 [+0.104,+0.164] & 0.483 & 3.33 & \safecell{5/216} & \safecell{3/18} & 3.7\% [0.0,11.2] \\
+\rowcolor{ourrow}LLM (Def.\ e-BH*, Online) & 62.8 / 63.6\% & 15/18a & +0.1216 [+0.091,+0.151] & 0.382 & 3.39 & \safecell{3/216} & \safecell{1/18} & 2.1\% [0.0,6.2] \\
+\rowcolor{secbg!65}\multicolumn{9}{l}{\emph{\textbf{Non-DFS Pooled: Families B + C (36 Trials/Method, 35 Active Trials)}}} \\
+CAAFE-Greedy (Val Reuse) & 86.1 / 72.8\% & 29/35a & +0.1563 [+0.097,+0.214] & 0.468 & 8.25 & \alertcell{37/432} & \alertcell{18/36} & 10.3\% [5.2,15.1] \\
+DFS-Gtd (MatchBonf*) & 67.8 / 59.0\% & 22/35a & +0.1232 [+0.071,+0.184] & 0.272 & 2.14 & \safecell{8/432} & \safecell{4/36} & 5.7\% [0.0,17.0] \\
+RandDSL-Orig (MatchBonf*) & 80.2 / 65.5\% & 25/35a & +0.1458 [+0.077,+0.213] & 0.424 & 3.17 & \safecell{7/432} & \safecell{4/36} & 4.5\% [0.0,11.6] \\
+\textbf{RandDSL-MS (Matched Supp.)} & 77.3 / 64.0\% & 25/35a & +0.1405 [+0.076,+0.206] & 0.374 & 3.25 & \safecell{7/432} & \safecell{4/36} & 4.0\% [0.0,10.2] \\
+\rowcolor{ourrow}\textbf{LLM (MatchBonf*, Primary)} & 73.8 / 67.5\% & 28/35a & +0.1342 [+0.090,+0.177] & 0.470 & 2.92 & \safecell{8/432} & \safecell{6/36} & 4.9\% [0.0,11.4] \\
+\rowcolor{ourrow}LLM (Def.\ e-BH*, Online) & 73.0 / 69.7\% & 28/35a & +0.1326 [+0.084,+0.178] & 0.453 & 3.56 & \safecell{6/432} & \safecell{4/36} & 2.6\% [0.0,6.1] \\
+\rowcolor{secbg!65}\multicolumn{9}{l}{\emph{\textbf{All-3-Family Pooled: Families A + B + C (54 Trials/Method, 50 Active Trials, 648 Null Slots)}}} \\
+CAAFE-Greedy (Val Reuse) & 88.1 / 79.0\% & 44/50a & +0.1306 [+0.075,+0.184] & 0.541 & 7.59 & \alertcell{44/648} & \alertcell{22/54} & 8.2\% [4.2,11.8] \\
+DFS-Gtd (MatchBonf*) & 73.6 / 69.8\% & 35/50a & +0.1090 [+0.061,+0.170] & 0.416 & 1.98 & \safecell{9/648} & \safecell{5/54} & 5.6\% [0.0,13.2] \\
+\textbf{RandDSL-MS (Matched Supp.)} & 80.6 / 71.2\% & 37/50a & +0.1195 [+0.062,+0.182] & 0.492 & 3.09 & \safecell{8/648} & \safecell{5/54} & 4.5\% [0.6,8.6] \\
+\rowcolor{ourrow}\textbf{LLM (MatchBonf*, Primary)} & 77.5 / 73.5\% & 41/50a & +0.1149 [+0.069,+0.164] & 0.522 & 2.70 & \safecell{9/648} & \safecell{7/54} & 5.1\% [1.1,9.6] \\
+\rowcolor{ourrow}LLM (Def.\ e-BH*, Online) & 76.8 / 74.6\% & 42/50a & +0.1138 [+0.065,+0.165] & 0.521 & 3.63 & \safecell{7/648} & \safecell{5/54} & 3.6\% [0.6,7.3] \\
+\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
+\rowcolor{secbg}\multicolumn{9}{l}{\textbf{(a2) Paired 6-DB Database-Level Contrasts: DSL Expressiveness (\texttt{RandDSL-MS}$-$\texttt{DFS-Gtd}) vs.\ Matched-Support LLM Guidance (\texttt{LLM}$-$\texttt{RandDSL-MS})}} \\
+Paired 6-DB Contrast ($A - B$) & Scope & Mean $\Delta$AUC & 6-DB Boot 95\% CI & Mean $\Delta|r(f,S^*)|$ & 6-DB $|r|$ CI & DB Wins & Sign $p$ & Flip $p$ \\
+\midrule
+Expressiveness: RandDSL-MS $-$ DFS-Gtd & Non-DFS (B+C) & +0.0172 & [-0.0312, +0.0851] & +0.103 & [-0.073, +0.241] & 3/6 & 1.0000 & 0.7812 \\
+Joint System: LLM Match* $-$ DFS-Gtd & Non-DFS (B+C) & +0.0109 & [-0.0229, +0.0527] & +0.198 & [+0.073, +0.351] & 3/6 & 1.0000 & 0.7188 \\
+\rowcolor{ourrow}\textbf{Matched-Support: LLM Match* $-$ RandDSL-MS} & Non-DFS (B+C) & -0.0063 & [-0.0375, +0.0219] & +0.095 & [+0.009, +0.201] & 4/6 & 0.6875 & 0.6875 \\
+Matched-Support: LLM Def.\ e-BH* $-$ RandDSL-MS & Non-DFS (B+C) & -0.0079 & [-0.0417, +0.0222] & +0.079 & [+0.032, +0.124] & 4/6 & 0.6875 & 0.6562 \\
+Matched-Support: LLM Match* $-$ RandDSL-MS & Fam.\ B (Burst) & -0.0083 & [-0.0379, +0.0129] & -0.030 & [-0.112, +0.069] & 3/6 & 1.0000 & 0.8750 \\
+Matched-Support: LLM Match* $-$ RandDSL-MS & Fam.\ C (Cad/Ent) & -0.0043 & [-0.0468, +0.0345] & +0.221 & [-0.006, +0.452] & 4/6 & 0.6875 & 0.8750 \\
+\midrule
+\rowcolor{secbg}\multicolumn{9}{l}{\textbf{(b) Both Prospectively Fixed Untouched Warehouse DBs: \texttt{rel-ratebeer} (7th) \& \texttt{rel-amazon} (8th; 8 Tasks $\times$ 3 Seeds, \texttt{MatchBonf*} Fixed Primary Gate)}} \\
+Task (DB, Metric, Horizon) & Raw (LGB) & DFS-2H (F) & DFS-TopK (k) & DFS-Gtd (M*) & RandDSL (M*) & \textbf{MatchBonf* (LGB$\pm$sd, F)} & Match* CB & Def.\ e-BH* (F) \\
+\midrule
+\rowcolor{ourrow}\texttt{beer-churn} (RB, A, 90d) & 0.6526 & 0.7978 (42) & 0.7962 (6.0) & 0.7956 (4.7) & 0.7864 (4.7) & \textbf{0.7925}$\pm$0.001 (6.0) & 0.7913 & 0.7948 (8.3) \\
+\rowcolor{ourrow}\texttt{brewer-dormant} (RB, A, 365d) & 0.6592 & 0.7958 (52) & 0.7868 (4.7) & 0.7846 (5.3) & 0.7791 (5.0) & \textbf{0.7940}$\pm$0.002 (4.7) & 0.7924 & 0.7949 (6.7) \\
+\rowcolor{ourrow}\texttt{user-churn} (RB, A, 90d) & 0.8103 & 0.9272 (54) & 0.9254 (4.3) & 0.9230 (3.0) & 0.9042 (3.3) & \textbf{0.9245}$\pm$0.001 (4.3) & 0.9238 & 0.9243 (6.3) \\
+\rowcolor{ourrow}\texttt{user-count} (RB, M, 90d) & 14.3126 & 6.8658 (54) & 6.7148 (3.0) & 6.7893 (4.0) & 9.6568 (6.0) & \textbf{6.8673}$\pm$0.140 (3.0) & 6.8985 & 7.2514 (6.3) \\
+\textbf{\texttt{rel-ratebeer} 4-Task Mean (\%)} & +0.00\% & +48.88\% (50.5f) & +48.14\% (4.5f) & +47.48\% (4.2f) & +38.93\% (4.8f) & \textbf{+48.02\%} (4.5f; 51A/3B/0C) & \textbf{+48.13\%} & +47.54\% (6.9f) \\
+\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}\texttt{user-churn} (Amz, A, 91d) & 0.5000 & 0.6851 (19) & 0.6843 (9.3) & 0.6816 (6.3) & 0.6838 (8.7) & \textbf{0.6759}$\pm$0.006 (9.3) & 0.6763 & 0.6771 (8.7) \\
+\rowcolor{ourrow}\texttt{item-churn} (Amz, A, 91d) & 0.5564 & 0.8172 (15) & 0.8164 (6.0) & 0.8157 (5.0) & 0.8156 (7.7) & \textbf{0.8018}$\pm$0.001 (6.0) & 0.8018 & 0.8019 (6.7) \\
+\rowcolor{ourrow}\texttt{user-ltv} (Amz, M, 91d) & 16.7830 & 14.1625 (19) & 14.1904 (7.3) & 14.1804 (6.3) & 14.2404 (10.7) & \textbf{14.1200}$\pm$0.065 (7.3) & 14.2230 & 14.2506 (9.0) \\
+\rowcolor{ourrow}\texttt{item-ltv} (Amz, M, 91d) & 60.9666 & 44.3258 (15) & 44.4806 (6.0) & 44.8332 (5.7) & 45.0271 (8.7) & \textbf{44.8794}$\pm$0.279 (6.0) & 44.3670 & 44.7226 (8.7) \\
+\textbf{\texttt{rel-amazon} 4-Task Mean (\%)} & +0.00\% & +34.68\% (17.0f) & +34.48\% (7.2f) & +34.18\% (5.8f) & +34.12\% (8.9f) & \textbf{+33.19\%} (7.2f; 69A/17B/0C) & \textbf{+33.45\%} & +33.12\% (8.2f) \\
+\arrayrulecolor{black!25}\midrule\arrayrulecolor{black}
+\textbf{2-DB Prospective Mean (8 Tasks)} & +0.00\% & +41.78\% (33.8f) & +41.31\% (5.8f) & +40.83\% (5.0f) & +36.53\% (6.8f) & \textbf{+40.60\%} (5.8f; 5.8$\times$) & \textbf{+40.79\%} & +40.33\% (7.6f) \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{-6pt}
+\end{table*}

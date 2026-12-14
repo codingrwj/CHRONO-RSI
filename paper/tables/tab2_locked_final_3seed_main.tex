@@ -1,0 +1,58 @@
+\begin{table*}[t]
+\centering
+\caption{\textbf{All-8-DB Compactness--Utility Frontier on Frozen \texttt{Exact-TS MatchBonf*}} (24 tasks, 140.5M warehouse / 140.6M all-9 rows; A$=$AUC$\uparrow$, M$=$MAE$\downarrow$, 3 seeds, $\alpha{=}0.15$). Tier~1 and summary rows report \emph{DB-equal normalized gain} (points of normalized gain, \emph{pts}, for $\Delta$), feature counts (\texttt{TS}) average over 72 task-runs, and Tiers~2--3 report \emph{raw AUC/MAE}. \textbf{\texttt{ExTS-Match*}} (frozen after the Amazon diagnosis, App.~\ref{app:repro}) and \textbf{\texttt{ExTS-FullRnd*}} share identical \texttt{Exact-TS} pairing, 10-op grammar, budget, and gate; historical \texttt{Fold-Sig} variants (\texttt{FS-Match*} +31.55\%, \texttt{Def.\ e-BH*} +31.13\%, \texttt{NomBonf*} +31.81\%) are archived in Table~\ref{tab:app_v17_locked_3seed}. \colorbox{bestbg}{\textbf{Best}}/\colorbox{secondbg}{\underline{2nd}}.}
+\label{tab:final_main16_primary}
+\setlength{\tabcolsep}{3.4pt}
+\renewcommand{\arraystretch}{0.66}
+\resizebox{0.84\textwidth}{!}{%
+\begin{tabular}{lrrrrrr>{\columncolor{ourrow}}r}
+\toprule
+ & \multicolumn{3}{c}{Static Baselines} & \multicolumn{2}{c}{DFS Controls} & \multicolumn{2}{c}{\textbf{Matched \texttt{Exact-TS} (0-Tune)}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+DB / Task (Dom.,M) & Raw & 1-Hop & DFS-2H & DFS-TopK & DFS-Gtd & \texttt{ExTS-FullRnd*} & \textbf{\texttt{ExTS-Match*}} \\
+\midrule
+\rowcolor{secbg}\multicolumn{8}{l}{\textbf{Tier 1: 5 Historical Primary Warehouse DBs (13 Tasks, 75.7M Rows; LGB Gain \%; Table~\ref{tab:app_v17_locked_3seed}a)}} \\
+\texttt{rel-event} (Social, 3t) & +0.00 & \second{+23.42} & \best{+24.05} & +17.76 & +19.22 & +13.45 & +19.69 \\
+\texttt{rel-trial} (Clin., 3t) & +0.00 & +0.74 & \best{+2.69} & +2.28 & +1.42 & +1.05 & \second{+2.33} \\
+\texttt{rel-hm} (E-Com, 2t) & +0.00 & +19.84 & +34.13 & +33.41 & +32.62 & \second{+40.49} & \best{+41.12} \\
+\texttt{rel-arxiv} (Acad., 2t) & +0.00 & +35.34 & \best{+37.49} & \second{+37.05} & +36.61 & +36.14 & +37.02 \\
+\texttt{rel-stack} (Q\&A, 3t) & +0.00 & +45.15 & \best{+47.73} & +44.98 & +45.92 & +43.47 & \second{+46.92} \\
+\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
+\textbf{5-DB Equal Mean (LGB \%)} & +0.00 & +24.90 & \second{+29.22} & +27.10 & +27.16 & +26.92 & \best{+29.42} \\
+5-DB Feats (Comp.\ vs.\ DFS) & 0.0 & 15.0 (2.7$\times$) & 39.8 (1$\times$) & 2.7 (14.5$\times$) & 2.3 (17.4$\times$) & 3.2 (12.6$\times$) & \textbf{3.2 (12.6$\times$)} \\
+\midrule
+\rowcolor{secbg}\multicolumn{8}{l}{\textbf{Tier 2: 6th DB \texttt{rel-avito} (24.7M Rows; \texttt{ExTS-Match*} Retrosp.; 0 Crash/Leak)}} \\
+\texttt{user-clicks} (Avito,A) & 0.5349 & 0.6550 & \best{0.6670} & \second{0.6619} & 0.6529 & 0.6497 & 0.6399 \\
+\texttt{user-visits} (Avito,A) & 0.5277 & \best{0.6640} & \best{0.6640} & \second{0.6630} & \second{0.6630} & 0.6599 & 0.6563 \\
+\texttt{ad-ctr} (Avito,M) & 0.0429 & 0.0419 & \second{0.0371} & 0.0372 & 0.0424 & 0.0375 & \best{0.0346} \\
+\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
+\textbf{\texttt{rel-avito} Mean (LGB \%)} & +0.00 & +18.98 & \best{+23.60} & \second{+23.05} & +18.36 & +21.74 & +23.03 \\
+\midrule
+\rowcolor{secbg}\multicolumn{8}{l}{\textbf{Tier 3: DBs 7--8 (\texttt{rel-ratebeer} 16.9M + \texttt{rel-amazon} 23.2M; \texttt{ExTS-M*} Post-Diag.)}} \\
+\texttt{beer-churn} (Bev,A) & 0.6526 & 0.7789 & \best{0.7978} & \second{0.7962} & 0.7956 & 0.7722 & 0.7945 \\
+\texttt{brewer-dormant} (Bev,A) & 0.6592 & 0.7748 & \best{0.7958} & 0.7868 & 0.7846 & 0.7823 & \second{0.7904} \\
+\texttt{user-churn} (Bev,A) & 0.8103 & 0.9111 & \best{0.9272} & 0.9254 & 0.9230 & 0.9090 & \second{0.9257} \\
+\texttt{user-count} (Bev,M) & 14.3126 & 7.2504 & 6.8658 & \best{6.7148} & \second{6.7893} & 8.9701 & 6.8977 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\textbf{\texttt{rel-ratebeer} Mean (LGB \%)} & +0.00 & +43.20 & \best{+48.88} & \second{+48.14} & +47.48 & +39.97 & +48.01 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\texttt{user-churn} (Amz,A) & 0.5000 & 0.6571 & \second{0.6851} & 0.6843 & 0.6816 & \best{0.6878} & 0.6808 \\
+\texttt{item-churn} (Amz,A) & 0.5564 & 0.7994 & \best{0.8172} & \second{0.8164} & 0.8157 & 0.8146 & 0.7993 \\
+\texttt{user-ltv} (Amz,M) & 16.7830 & 14.4681 & \best{14.1625} & 14.1904 & 14.1804 & 14.2227 & \second{14.1659} \\
+\texttt{item-ltv} (Amz,M) & 60.9666 & 46.1933 & \best{44.3258} & \second{44.4806} & 44.8332 & 45.5756 & 44.4856 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\textbf{\texttt{rel-amazon} Mean (LGB \%)} & +0.00 & +31.06 & \best{+34.68} & \second{+34.48} & +34.18 & +34.07 & +33.38 \\
+\arrayrulecolor{black!25}\midrule\arrayrulecolor{black}
+\textbf{DBs~7--8 Mean (LGB / CB \%)} & 0.0 / 0.0 & 37.1 / 37.7 & \best{41.8 / 42.1} & \second{41.3 / 41.8} & 40.8 / 41.3 & 37.0 / 37.3 & 40.7 / 40.9 \\
+DBs~7--8 Feats (Comp.) & 0.0 & 15.5 (2.2$\times$) & 33.8 (1$\times$) & 5.8 (5.8$\times$) & 5.0 (6.7$\times$) & 6.6 (5.1$\times$) & \textbf{5.6 (6.0$\times$)} \\
+\midrule
+\textbf{8-DB Mean (LGB / CB \%)} & 0.0 / 0.0 & 27.2 / 27.1 & \best{31.7 / 31.2} & 30.1 / 30.1 & 29.5 / 29.9 & 28.8 / 28.8 & \second{31.4 / 31.4} \\
+8-DB Feats (72r-Avg / Comp.) & 0.0 & 15.3 (2.5$\times$) & 37.5 (1$\times$) & 3.6 (10.3$\times$) & 3.0 (12.4$\times$) & 4.12 (9.1$\times$) & \textbf{3.85 (9.8$\times$)} \\
+\textbf{8-DB $\Delta$ (\texttt{ExTS-M*}$-$Col, pts)} & n/a & +4.23 & -0.22 & +1.29 & +1.96 & \textbf{+2.64} & \textbf{Ref} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\parbox{\textwidth}{\scriptsize\textbf{8-DB Matched \texttt{Exact-TS} Summary (Table~\ref{tab:app_v17_locked_3seed}d):} \texttt{ExTS-Match*} (+31.44/+31.36\%) vs.\ \texttt{ExTS-FullRnd*} (+28.80/+28.83\%): \textbf{+2.64 [+0.82,+4.72]} LGB (7/8 DBs, $p_s{=}0.070, p_f{=}0.023$; CB +2.53 [+0.82,+4.51]); vs.\ uncapped \texttt{DFS-2H}: -0.22 [-2.02,+2.16] (+0.17 CB). 8-DB Pred-Nulls (retrosp.): \textbf{0/24 (0.0\%, CP [0.0,14.2]\%)} vs.\ 1/24 \texttt{FullRnd*}, 4/24 \texttt{WF-T}; 100\% 3-Cut PIT: \textbf{0/196f (0/588 chks, 0/1,607 crashes)}; 72r 4t warm-batch serve med.\ \textbf{329.7} vs.\ 642.7\,ms \texttt{WF-T} (mean 1,564 vs.\ 1,469\,ms, p90 4,114 vs.\ 1,773\,ms; MAX 14.5 vs.\ 25.9\,s).}
+\vspace{-3pt}
+\end{table*}

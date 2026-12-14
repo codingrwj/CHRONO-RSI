@@ -1,28 +1,39 @@
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\caption{Semi-synthetic known ground-truth audit (24 trials across 8 RelBench tasks; 6 planted true relational features + 30 hard conditional nulls per trial, $\alpha{=}15\%$).}
+\caption{Semi-synthetic known ground-truth audit (24 trials across 8 RelBench tasks; $Y_{\mathrm{syn}}{\sim}\mathrm{Bern}(\sigma(0.85 z_0 + \sum_{k=1}^6 w_k s_k^*))$ with $w_k{\in}\{0.22,\dots,0.56\}$, 6 real orthogonalized PIT features $+$ 30 hard conditional nulls per trial, $\alpha{=}15\%$). Empty-discovery trials score $\mathrm{FDP}{=}0$ and $\mathrm{F1}{=}0$ (macro-averaged across trials). Panel (a) compares all competing gates; Panel (b) isolates the 2$\times$2 \texttt{Orth}$\times$\texttt{Match} factorial on the identical candidate stream.}
 \label{tab:semisynth_gt}
-\setlength{\tabcolsep}{3.0pt}
-\renewcommand{\arraystretch}{1.01}
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lrrrr}
+\setlength{\tabcolsep}{3.4pt}
+\renewcommand{\arraystretch}{0.99}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
 \toprule
-\rowcolor{secbg} Gate & True FDP (\%)$\downarrow$ & True Rec.\ (\%)$\uparrow$ & True F1 (\%)$\uparrow$ & Test AUC$\uparrow$ \\
+\rowcolor{secbg}\multicolumn{8}{l}{\textbf{(a) Competing Gates on Semi-Synthetic Ground Truth (24 Trials; 144 Planted True Opportunities, 720 Hard Nulls)}} \\
+Gate / Variant & Sum TP / 144 & Sum FP / 720 & Empty Trials & True FDP (\%)$\downarrow$ & True Rec.\ (\%)$\uparrow$ & Macro F1 (\%)$\uparrow$ & Test AUC$\uparrow$ \\
 \midrule
-CAAFE-Greedy & \alertcell{47.2\%} & 67.4\% & 57.4\% & 0.7187 \\
-WF-Greedy & \alertcell{64.7\%} & 69.4\% & 45.9\% & 0.7113 \\
-LORD++ (Shared) & \alertcell{30.5\%} & 44.4\% & 48.1\% & 0.7023 \\
-\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
-Plain v9 Cal-eBH & \alertcell{22.9\%} & 48.6\% & 42.4\% & 0.6989 \\
-Batch BH (Orth-Swap) & 8.0\% & 46.5\% & 51.2\% & 0.7016 \\
-Online e-LOND & 0.0\% & 34.7\% & 42.5\% & 0.6985 \\
-Valid-Rand-Bonf & 2.6\% & 41.7\% & 49.6\% & 0.7017 \\
-\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
-\rowcolor{ourrow}CHRONO-RSI-Bet & \safecell{0.0\%} & 34.7\% & 42.5\% & 0.6997 \\
-\rowcolor{ourrow}\textbf{CHRONO-RSI (Ours)} & \safecell{1.4\%} & 39.6\% & 47.5\% & 0.7010 \\
+CAAFE-Greedy & 97/144 & 105/720 & 0/24 (0.0\%) & \warncell{47.2\%} & 67.4\% & 57.4\% & 0.7187 \\
+WF-Greedy & 100/144 & 197/720 & 0/24 (0.0\%) & \warncell{64.7\%} & 69.4\% & 45.9\% & 0.7113 \\
+LORD++ (Shared) & 64/144 & 46/720 & 0/24 (0.0\%) & \warncell{30.5\%} & 44.4\% & 48.1\% & 0.7023 \\
+Plain v9 Cal-eBH (No Orth/Match) & 70/144 & 58/720 & 7/24 (29.2\%) & \warncell{22.9\%} & 48.6\% & 42.4\% & 0.6989 \\
 \midrule
-\multicolumn{5}{l}{\footnotesize Reference Test AUC: Raw Entity = 0.6458,\; Oracle (6 True) = 0.7201} \\
+Batch BH (Orth-Swap) & 67/144 & 10/720 & 7/24 (29.2\%) & 8.0\% & 46.5\% & 51.2\% & 0.7016 \\
+Online e-LOND & 50/144 & 0/720 & 8/24 (33.3\%) & 0.0\% & 34.7\% & 42.5\% & 0.6985 \\
+Valid-Rand-Bonf & 60/144 & 3/720 & 6/24 (25.0\%) & 2.6\% & 41.7\% & 49.6\% & 0.7017 \\
+\midrule
+\rowcolor{ourrow}CHRONO-RSI-Bet & 50/144 & 0/720 & 8/24 (33.3\%) & \safecell{0.0\%} & 34.7\% & 42.5\% & 0.6997 \\
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Ours)} & 57/144 & 1/720 & 7/24 (29.2\%) & \safecell{1.4\%} & 39.6\% & 47.5\% & 0.7010 \\
+\midrule
+\rowcolor{secbg}\multicolumn{8}{l}{\textbf{(b) Exact 2$\times$2 Factorial Probe Ablation on Identical Fixed Semi-Synthetic Stream (Orthogonalization $\times$ Margin Matching; 192 Runs)}} \\
+Cal-eBH: Neither (No/No) & 67/144 & 51/720 & 7/24 (29.2\%) & \warncell{20.3\%} & 46.5\% & 42.4\% & 0.6948 \\
+Cal-eBH: Orth-Only (Yes/No) & 58/144 & 5/720 & 8/24 (33.3\%) & 3.3\% & 40.3\% & 46.8\% & 0.6956 \\
+Cal-eBH: Match-Only (No/Yes) & 62/144 & 28/720 & 7/24 (29.2\%) & \warncell{17.1\%} & 43.1\% & 43.5\% & 0.6963 \\
+\rowcolor{ourrow}\textbf{Cal-eBH: Orth+Match (Yes/Yes)} & 57/144 & 1/720 & 7/24 (29.2\%) & \safecell{1.4\%} & 39.6\% & 47.7\% & 0.6970 \\
+\midrule
+Rand-Bonf: Neither (No/No) & 68/144 & 37/720 & 6/24 (25.0\%) & \warncell{16.7\%} & 47.2\% & 46.6\% & 0.6957 \\
+Rand-Bonf: Orth-Only (Yes/No) & 62/144 & 8/720 & 6/24 (25.0\%) & 6.3\% & 43.1\% & 49.6\% & 0.6972 \\
+Rand-Bonf: Match-Only (No/Yes) & 66/144 & 21/720 & 5/24 (20.8\%) & 14.5\% & 45.8\% & 49.2\% & 0.6973 \\
+Rand-Bonf: Orth+Match (Yes/Yes) & 58/144 & 2/720 & 6/24 (25.0\%) & 1.9\% & 40.3\% & 48.9\% & 0.6977 \\
 \bottomrule
+\multicolumn{8}{l}{\scriptsize Reference Test AUC (24 trials): Panel (a) Raw $= 0.6458$, Oracle $= 0.7201$; Panel (b) independent 2$\times$2 stream Raw $= 0.6417$, Oracle $= 0.7182$.} \\
 \end{tabular}%
 }
-\end{table}
+\end{table*}

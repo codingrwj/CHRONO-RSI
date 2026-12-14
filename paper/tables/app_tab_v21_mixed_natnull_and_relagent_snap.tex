@@ -1,0 +1,61 @@
+\begin{table*}[t]
+\centering
+\caption{\textbf{Out-of-Assumption Fixed-Table Mixed Natural-Operator Stress Test} and \textbf{Population-Separated Independent 3-Cutoff Physical-Snapshot PIT Audit (Incl.\ 100\% Final \texttt{Exact-TS} Inventory)}. (a1--a2)~Live \texttt{qwen3.7-plus} search across 6 DBs $\times$ 3 seeds ($=$18 runs/gate, 108 runs incl.\ post-repair \texttt{Exact-TS MatchBonf*}) plus prospectively fixed compact selectors (\texttt{DFS-TopK-Fix4}, \texttt{DFS-TopK-Pos5}, and full-grammar same-budget \texttt{RandDSL-Full-Pos5}) under $Y^{\mathrm{mix}} \sim \mathrm{Bern}(\sigma(\beta_0 + \eta(X_{\mathrm{base}}) + 0.90 s_1^* + 0.90 s_2^*))$ with $(s_1^*, s_2^*)$ supplied in Round~1 so live Class~A/B proposals and deterministic Class~C \texttt{CompositeOp} derivatives are evaluated in Rounds~2--6 (measuring false-admission control after supplied Round-1 signals outside $H_0^{\mathrm{pair}}$, Rem.~\ref{rem:null_semantics} \& App.~\ref{app:repro}); note the three distinct error metrics: \texttt{Fold-Sig MatchBonf*} achieves 3.7\% mean trial FDP ($n{=}18$), 5.3\% pooled FDP ($2/38$), and 0.46\% per-null FP rate ($2/431$), while frozen \textbf{\texttt{Exact-TS MatchBonf*}} recovers 36/36 (100\%) supplied signals at \textbf{6.5\%} mean trial FDP, \textbf{10.0\%} pooled FDP ($4/40$), and \textbf{0.93\%} per-null FP rate ($4/432$). (b)~Independent 3-cutoff physically truncated DuckDB snapshots ($t_c \in \{q_{25}, q_{50}, q_{75}\}$; verifying fact-table timestamp isolation while static dimension values and prediction-time peer rosters remain operational assumptions under §\ref{sec:problem}) reported separately across \textbf{100\% of the final \texttt{Exact-TS MatchBonf*} inventory} (\textbf{0/196 warehouse features [0/588 checks, 0 errors, 0/1,607 SQL crashes]} across all 8 DBs $+$ \textbf{0/23 Tier-4 features [0/69 checks, 0 errors, 0/247 crashes]} $=$ \textbf{0/219 features [0/657 checks]}, plus 0/120 direct interior prefix checks across all 24 unique \texttt{Exact-TS} 2-hop/Peer features) alongside all 11 historical audited populations (\textbf{0/540 features [0/1,620 checks]}).}
+\label{tab:app_v21_mixed_and_snap}
+\setlength{\tabcolsep}{2.0pt}
+\renewcommand{\arraystretch}{0.84}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\rowcolor{secbg}\multicolumn{9}{l}{\textbf{(a1) Mixed Natural-Operator Stress Test: Supplied Signals + Real 2-Hop Hubs + Class~C Composites (6 DBs $\times$ 3 Seeds $=$ 18 Runs/Gate, 108 Runs)}} \\
+Gate (Live \texttt{qwen3.7-plus} Search) & Supplied TP & Eval Nulls (A/B/C) & False Adm.\ (A/B/C) & Any-FP (AB / C) & Mean FDP (All) [95\% CI] & Mean FDP (A+B) & 6-DB FDP CI & Test $\Delta$AUC \\
+\midrule
+CAAFE-Greedy (Val Reuse) & 36/36 & 490 (193/117/180) & 69 (29/12/28) & 18/18 (17/16) & \alertcell{61.5\% [55.1,67.5]} & 48.0\% & [58.9, 64.6]\% & +0.1682 \\
+DFS-TopK-Fix4 (Prosp.\ $k{=}4$) & 36/36 & static DFS pool & 36 (29/7/0) & 18/18 (18/0) & \alertcell{50.0\% [50.0,50.0]} & 50.0\% & [50.0, 50.0]\% & +0.1675 \\
+DFS-TopK-Pos5 (Prosp.\ $\Delta{>}0,k{\le}5$) & 36/36 & static DFS pool & 25 (20/5/0) & 15/18 (15/0) & \alertcell{36.3\% [26.2,45.6]} & 36.3\% & [25.0, 47.2]\% & +0.1677 \\
+RandDSL-Full-Pos5 (Full 10-Op, $M_{\max}$) & 36/36 & full 10-op $M_{\max}$ & 25 (11/10/4) & 15/18 (13/3) & \alertcell{36.3\% [27.0,44.4]} & 30.7\% & [21.3, 46.7]\% & +0.1674 \\
+\rowcolor{ourrow}RandDSL-Full-Match* (Full 10-Op, M*) & 36/36 & 472 (130/178/164) & 4 (2/0/2) & 4/18 (2/2) & \safecell{7.4\% [1.9,14.8]} & 3.7\% & [0.0, 18.5]\% & +0.1676 \\
+Nom.\ Rand-Bonf ($\alpha{=}0.15$) & 36/36 & 446 (186/110/150) & 6 (0/3/3) & 5/18 (3/3) & 10.2\% [3.7,18.5] & 5.6\% & [3.7, 17.6]\% & +0.1677 \\
+\rowcolor{ourrow}\textbf{MatchBonf* (Fold-Sig)} & 36/36 & 431 (175/106/150) & 2 (1/0/1) & 2/18 (1/1) & \safecell{3.7\% [0.0,9.3]} & 1.9\% & [0.0, 11.1]\% & +0.1676 \\
+\rowcolor{ourrow}\textbf{Exact-TS MatchBonf* (Post-Repair)} & \textbf{36/36} & 432 (176/106/150) & 4 (1/2/1) & 3/18 (3/1) & \safecell{\textbf{6.5\% [0.0,13.9]}} & 5.6\% & [0.0, 15.7]\% & +0.1676 \\
+\rowcolor{ourrow}NoDefer-eBH* (Same-Rd Batch) & 36/36 & 415 (162/103/150) & 3 (1/1/1) & 3/18 (2/1) & \safecell{5.6\% [0.0,11.1]} & 3.7\% & [0.0, 13.0]\% & +0.1676 \\
+\rowcolor{ourrow}Deferred e-BH* (Prespec.) & 36/36 & 420 (168/102/150) & 6 (2/2/2) & 4/18 (3/2) & \safecell{8.9\% [1.9,17.8]} & 6.5\% & [0.0, 23.0]\% & +0.1676 \\
+\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
+\rowcolor{secbg}\multicolumn{9}{l}{\textbf{(a2) Mixed Natural-Operator Slot Disposition \& Per-Database False Admissions by Class (A/B/C Summed over 3 Seeds)}} \\
+Gate & Cap $M$ / Aud.\ / PIT / Col & FP Rate / Eval Null & \texttt{event} & \texttt{trial} & \texttt{hm} & \texttt{arxiv} & \texttt{stack} & \texttt{avito} \\
+\midrule
+CAAFE-Greedy (Val Reuse) & 648 / n/a / 0 / 0 & 69/490 (14.08\%) & 4/0/5 & 7/1/3 & 5/2/3 & 4/4/7 & 5/1/5 & 4/4/5 \\
+Nom.\ Rand-Bonf ($\alpha{=}0.15$) & 612 / 515 / 0 / 33 & 6/446 (1.35\%) & 0/0/0 & 0/1/0 & 0/0/0 & 0/1/2 & 0/0/1 & 0/1/0 \\
+\rowcolor{ourrow}RandDSL-Full-Match* (0-LLM, M*) & 612 / 545 / 0 / 37 & 4/472 (0.85\%) & 0/0/0 & 0/0/0 & 0/0/1 & 2/0/1 & 0/0/0 & 0/0/0 \\
+\rowcolor{ourrow}\textbf{MatchBonf* (Fold-Sig)} & 612 / 502 / 0 / 35 & 2/431 (0.46\%) & 0/0/0 & 0/0/0 & 0/0/0 & 1/0/1 & 0/0/0 & 0/0/0 \\
+\rowcolor{ourrow}\textbf{Exact-TS MatchBonf* (Post-Repair)} & 612 / 503 / 0 / 35 & 4/432 (0.93\%) & 0/0/0 & 0/1/0 & 0/0/0 & 1/1/1 & 0/0/0 & 0/0/0 \\
+\rowcolor{ourrow}NoDefer-eBH* (Same-Rd Batch) & 612 / 488 / 0 / 37 & 3/415 (0.72\%) & 0/0/0 & 0/0/0 & 0/0/0 & 1/0/1 & 0/0/0 & 0/1/0 \\
+\rowcolor{ourrow}Deferred e-BH* (Prespec.) & 612 / 491 / 0 / 35 & 6/420 (1.43\%) & 0/0/0 & 0/0/0 & 0/0/0 & 2/1/2 & 0/0/0 & 0/1/0 \\
+\midrule
+\rowcolor{secbg}\multicolumn{9}{l}{\textbf{(b) Population-Separated Independent 3-Cutoff Physically Truncated DuckDB Snapshot Audit ($t_c \in \{q_{25}, q_{50}, q_{75}\}$)}} \\
+Audited Feature Population (Separately Reported) & Tasks & Uniq.\ Feats & Checks ($\times$3) & Errors & Abs.\ ($>10^{-6}$) & Rel.\ ($>10^{-9}$) & Max $|\Delta|$ & Max Rel.\ $|\Delta|$ \\
+\midrule
+\textsc{CHRONO-RSI} Cold (v10 Deterministic Compiler) & 16 (6 DBs) & 56 & 168 & 0 & \safecell{0/168 (0.0\%)} & \safecell{0/168 (0.0\%)} & $0.0$ & $0.0$ \\
+\textsc{CHRONO-RSI} Meta (v10 LODO Warm-Start) & 16 (6 DBs) & 65 & 195 & 0 & \safecell{0/195 (0.0\%)} & \safecell{0/195 (0.0\%)} & $8.67{\times}10^{-18}$ & $<10^{-15}$ \\
+\texttt{RelAgent + Def.\ e-BH*} (Corrected Live) & 16 (6 DBs) & 53 & 159 & 0 & \safecell{0/159 (0.0\%)} & \safecell{0/159 (0.0\%)} & rel-aud.\ & $1.31{\times}10^{-14}$ \\
+\texttt{RelAgent + MatchBonf*} (Corrected Live) & 16 (6 DBs) & 45 & 135 & 0 & \safecell{0/135 (0.0\%)} & \safecell{0/135 (0.0\%)} & rel-aud.\ & $2.25{\times}10^{-14}$ \\
+\rowcolor{ourrow}\textbf{Locked \texttt{MatchBonf*} (Primary 5-DB, 3 Seeds)} & 13 (5 DBs) & 74 & 222 & 0 & \safecell{0/222 (0.0\%)} & \safecell{0/222 (0.0\%)} & $1.26{\times}10^{-12}$ & $4.08{\times}10^{-13}$ \\
+\rowcolor{ourrow}\textbf{Locked \texttt{MatchBonf*} (Prospective \texttt{rel-avito})} & 3 (Avito) & 11 & 33 & 0 & \safecell{0/33 (0.0\%)} & \safecell{0/33 (0.0\%)} & $2.50{\times}10^{-12}$ & $2.53{\times}10^{-15}$ \\
+\rowcolor{ourrow}\textbf{Locked \texttt{Def.\ e-BH*} (Prospective \texttt{rel-avito})} & 3 (Avito) & 19 & 57 & 0 & \safecell{0/57 (0.0\%)} & \safecell{0/57 (0.0\%)} & $1.82{\times}10^{-12}$ & $3.12{\times}10^{-15}$ \\
+\rowcolor{ourrow}\textbf{Prospective \texttt{MatchBonf*} (\texttt{rel-ratebeer})} & 4 (RateBeer) & 34 & 102 & 0 & \safecell{0/102 (0.0\%)} & \safecell{0/102 (0.0\%)} & $1.36{\times}10^{-12}$ & $6.49{\times}10^{-15}$ \\
+\rowcolor{ourrow}\textbf{Prospective \texttt{Def.\ e-BH*} (\texttt{rel-ratebeer})} & 4 (RateBeer) & 50 & 150 & 0 & \safecell{0/150 (0.0\%)} & \safecell{0/150 (0.0\%)} & $1.14{\times}10^{-12}$ & $2.32{\times}10^{-14}$ \\
+\rowcolor{ourrow}\textbf{Prospective \texttt{MatchBonf*} (\texttt{rel-amazon})} & 4 (Amazon) & 62 & 186 & 0 & \safecell{0/186 (0.0\%)} & \safecell{0/186 (0.0\%)} & $1.18{\times}10^{-11}$ & $3.69{\times}10^{-13}$ \\
+\rowcolor{ourrow}\textbf{Prospective \texttt{Def.\ e-BH*} (\texttt{rel-amazon})} & 4 (Amazon) & 71 & 213 & 0 & \safecell{0/213 (0.0\%)} & \safecell{0/213 (0.0\%)} & $1.46{\times}10^{-11}$ & $1.13{\times}10^{-13}$ \\
+\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}\textbf{Final \texttt{Exact-TS Match*} (All 8 Warehouses, 72r)} & \textbf{24 Tasks} & \textbf{196} & \textbf{588} & \textbf{0} & \safecell{\textbf{0/196 (0/588)}} & \safecell{\textbf{0/196 (0/588)}} & $5.91{\times}10^{-10}$ & $\mathbf{4.74{\times}10^{-14}}$ \\
+\rowcolor{ourrow}\textbf{Final \texttt{Exact-TS Match*} (Tier-4 Holdout, 15r)} & \textbf{5 Tasks} & \textbf{23} & \textbf{69} & \textbf{0} & \safecell{\textbf{0/23 (0/69)}} & \safecell{\textbf{0/23 (0/69)}} & $0.0$ & $\mathbf{0.0}$ \\
+\rowcolor{ourrow}\textbf{Final \texttt{Exact-TS Match*} Subtotal (100\% Inv., 87r)} & \textbf{29 Tasks} & \textbf{219} & \textbf{657} & \textbf{0} & \safecell{\textbf{0/219 (0/657)}} & \safecell{\textbf{0/219 (0/657)}} & $5.91{\times}10^{-10}$ & $\mathbf{4.74{\times}10^{-14}}$ \\
+\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
+\textbf{Historical \texttt{FS-Match*} Subtotal (4 Pop., All 8 DBs)} & 24 Tasks & 181 & 543 & 0 & \safecell{0/181 (0/543)} & \safecell{0/181 (0/543)} & $1.18{\times}10^{-11}$ & $4.08{\times}10^{-13}$ \\
+\textbf{Historical \textsc{CHRONO-RSI} Subtotal (9 Pop., Excl.\ RA)} & 27 Tasks & 442 & 1,326 & 0 & \safecell{0/442 (0/1,326)} & \safecell{0/442 (0/1,326)} & $1.46{\times}10^{-11}$ & $4.08{\times}10^{-13}$ \\
+\arrayrulecolor{black!25}\midrule\arrayrulecolor{black}
+\textbf{Combined Independent Physical Snapshot Audit (13 Pop.)} & \textbf{32 Tasks} & \textbf{759} & \textbf{2,277} & \textbf{0} & \safecell{\textbf{0/759 (0/2,277)}} & \safecell{\textbf{0/759 (0/2,277)}} & $5.91{\times}10^{-10}$ & $4.08{\times}10^{-13}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

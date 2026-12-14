@@ -1,0 +1,35 @@
+\begin{table*}[t]
+\centering
+\caption{Identical-score counterfactual gate replay isolating spending schedule, batching, and deferred admission across all 24 Semi-Synthetic Ground-Truth trials (Panel~a, 6 true $+$ 30 hard nulls, exact-orbit ($P_{\mathrm{nz}}{\le}14$) $+$ fresh OS-entropy ($P_{\mathrm{nz}}{>}14$) Orth+Match probe scores) and all 116 live/mixed runs (Panel~b, filtered to stability-passing pool-eligible candidates for exact reconciliation with Table~\ref{tab:fdr_audit_v7}, e.g.\ Mixed Bet 54 $=$ 2.25/trial). Note: \texttt{CompositeOp} is Class~C (deterministic in $\mathbf{X}_{\mathcal{F}_{r-1}}$; Table~\ref{tab:app_grammar}).}
+\label{tab:app_gate_replay}
+\setlength{\tabcolsep}{2.8pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\rowcolor{secbg}\multicolumn{9}{l}{\textbf{(a) 24-Trial Semi-Synthetic Identical-Score Replay ($k_{\mathrm{true}}{=}6$, 30 Hard Nulls, $M_{\max}{=}36$, $\alpha{=}15\%$)}} \\
+Provably Valid Online Rule & TP (/144) & FP (/720) & Rescued (TP/FP) & Mean FDP$\downarrow$ & Recall$\uparrow$ & Macro F1$\uparrow$ & Test AUC$\uparrow$ & $\Delta$TP vs.\ NoDefer \\
+\midrule
+Online e-LOND (Power-Law $\gamma_k \propto (k{+}3)^{-1.05}$) & 48/144 & 1/720 & 0 (0/0) & 1.4\% & 33.3\% & 40.6\% & 0.6927 & -6 \\
+Online e-LOND (Uniform $\gamma_k = 1/M_{\max}$) & 54/144 & 0/720 & 0 (0/0) & 0.0\% & 37.5\% & 46.6\% & 0.6971 & +0 \\
+Single-Pass Online e-BH (No Deferral) & 54/144 & 1/720 & 0 (0/0) & 1.4\% & 37.5\% & 46.4\% & 0.6969 & 0 (Ref) \\
+\rowcolor{ourrow}\textbf{Deferred Online e-BH (CHRONO-RSI)} & 56/144 & 1/720 & 2 (2/0) & 1.4\% & 38.9\% & 47.4\% & 0.6969 & +2 \\
+Single-Pass Betting e-BH (No Deferral) & 50/144 & 0/720 & 0 (0/0) & 0.0\% & 34.7\% & 43.1\% & 0.6956 & 0 (Ref) \\
+\rowcolor{ourrow}\textbf{Deferred Betting e-BH (CRSI-Bet)} & 51/144 & 0/720 & 1 (1/0) & 0.0\% & 35.4\% & 43.6\% & 0.6956 & +1 \\
+Valid-Rand-Bonf ($p \le \alpha/M_{\max}$) & 57/144 & 1/720 & 0 (0/0) & 1.4\% & 39.6\% & 48.6\% & 0.6977 & +3 \\
+\midrule
+\rowcolor{secbg}\multicolumn{9}{l}{\textbf{(b) Identical-Score Replay Across 116 Live RelBench \& Mixed Runs (Pool-Eligible Candidates; Reconciled with Tab.~\ref{tab:fdr_audit_v7})}} \\
+Recorded Benchmark Suite & Runs & Unif-eLOND & NoDefer & Deferred & $\Delta$ vs.\ NoDef & Rescued & Resc.\ Inj.\ FP & Key Rescued Example \\
+\midrule
+Main-16 Cold (Cal-eBH) & 16 & 55 & 56 & 56 & +0 & 0 & \safecell{0} & {\scriptsize All 56 cleared immediately} \\
+LODO-16 Freq-SrcOnly (Meta) & 16 & 61 & 62 & 65 & +3 & 2 & \safecell{0} & {\scriptsize \texttt{driver-position} (R1$\to$R2$\to$R3)} \\
+3-Seed Full Search Cold (18) & 18 & 103 & 104 & 105 & +1 & 1 & \safecell{0} & {\scriptsize \texttt{user-engagement} (\texttt{TemporalSlope})} \\
+3-Seed Freq-SrcOnly Meta (18) & 18 & 115 & 115 & 116 & +1 & 1 & \safecell{0} & {\scriptsize \texttt{user-churn} (\texttt{CompositeOp}, Class~C)} \\
+Mixed Live-LLM+Null Cold (24) & 24 & 63 & 63 & 66 & +3 & 3 & 1 & {\scriptsize 2 non-inj.\ + 1/660 null (iFDP 1.0\%)} \\
+Mixed Live-LLM+Null Bet (24) & 24 & 53 & 53 & 54 & +1 & 1 & \safecell{0} & {\scriptsize Exact 54 $=$ 2.25/trial (iFDP 0.0\%)} \\
+\midrule
+\rowcolor{ourrow}\textbf{Total Across Live/Mixed Suites} & \textbf{116} & \textbf{450} & \textbf{453} & \textbf{462} & \textbf{+9} & \textbf{8} & \textbf{1/1,320} & {\scriptsize Exact 462/462 rec.\ match} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

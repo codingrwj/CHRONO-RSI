@@ -1,36 +1,54 @@
 \begin{table*}[t]
 \centering
-\caption{Complete specification of all 16 RelBench v1/v2 tasks spanning 6 industries and 80.6M+ rows, with exact $\mathcal{F}_0$-measurable entity-cohort counts and pre-registered budgets $(C, R_{\mathrm{eff}}, M_{\max})$.}
+\caption{Exact reproducible split manifest and walk-forward fold audit for all 27 RelBench v1/v2 tasks across 9 industries (all 8/8 public binary/regression warehouse DBs $+$ \texttt{rel-f1}) and \textbf{140.6M database rows} (140.5M across the 8 warehouse DBs: 16 primary tasks across 6 DBs $=$ 75,837,592 rows; 3 6th-warehouse-DB \texttt{rel-avito} tasks $=$ 24,653,915 rows; 4 prospectively fixed untouched 7th-warehouse-DB \texttt{rel-ratebeer} tasks $=$ 16,874,623 rows; plus 4 prospectively fixed untouched 8th-warehouse-DB \texttt{rel-amazon} tasks $=$ 23,218,245 rows; exact totals: \textbf{140,486,775} warehouse rows and \textbf{140,584,375} all-9 rows). Official validation/test splits and all database tables are unmodified; the 18 tasks with $>50\text{K}$ train anchors cap train anchors at $50\text{K}$ (\texttt{seed=42}) identically across all methods. \texttt{Folds/$H$(Gap)} lists exact walk-forward fold counts (fewer than 5 when unique train cutoffs are scarce: 8 on \texttt{rel-arxiv}, 3 on \texttt{rel-avito}), official RelBench horizon $H_{\mathrm{task}}$, and minimum train-to-val fold gap: all \textbf{107/107 warehouse folds} (\textbf{122/122} all-27 folds) satisfy $\min(t_{\mathrm{val}}-t_{\mathrm{tr}}) \ge H_{\mathrm{task}}$.}
 \label{tab:app_datasets}
-\setlength{\tabcolsep}{3.3pt}
-\renewcommand{\arraystretch}{1.03}
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.02}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llllcrrrrrrrr}
+\begin{tabular}{lllcr@{\hspace{3pt}}rrrrrrrrcc}
 \toprule
-\rowcolor{secbg} Database & Industry & Task & Type (Metric) & Tables & DB Rows & Dev Rows & $N_{\mathrm{ent}}$ & $|\mathcal{E}_0|$ & Avg $|\mathcal{E}_r|$ & $C$ & $R_{\mathrm{eff}}$ & $M_{\max}$ \\
+\rowcolor{secbg} Database & Task & Type & Tbl & DB Rows & Off.\ Train & Used Train & Off.\ Val & Off.\ Test & Base $F$ & $N_{\mathrm{ent}}$ & $|\mathcal{E}_0|$ & $(C, R_{\mathrm{eff}}, M_{\max})$ & Folds/$H$(Gap) \\
 \midrule
-\rowcolor{ourrow}\texttt{rel-f1} & Sports & \texttt{driver-dnf} & Binary (AUC$\uparrow$) & 9 & 97.6K & 11,977 & 800 & 202 & 100 & 4 & 6 & 24 \\
-\rowcolor{ourrow}\texttt{rel-f1} & Sports & \texttt{driver-top3} & Binary (AUC$\uparrow$) & 9 & 97.6K & 1,941 & 113 & 22 & 46 & 2 & 2 & 10 \\
-\rowcolor{ourrow}\texttt{rel-f1} & Sports & \texttt{driver-position} & Regr.\ (MAE$\downarrow$) & 9 & 97.6K & 7,952 & 795 & 201 & 99 & 3 & 6 & 18 \\
+\rowcolor{ourrow}\texttt{rel-f1} & \texttt{driver-dnf} & Bin (AUC) & 9 & 97.6K & 11,411 & 11,411 & 566 & 702 & 5 & 800 & 202 & (4, 6, 24) & 5/30d(30d) \\
+\rowcolor{ourrow}\texttt{rel-f1} & \texttt{driver-top3} & Bin (AUC) & 9 & 97.6K & 1,353 & 1,353 & 588 & 726 & 5 & 113 & 22 & (2, 2, 10) & 5/30d(30d) \\
+\rowcolor{ourrow}\texttt{rel-f1} & \texttt{driver-position} & Reg (MAE) & 9 & 97.6K & 7,453 & 7,453 & 499 & 760 & 5 & 795 & 201 & (3, 6, 18) & 5/60d(60d) \\
 \arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
-\texttt{rel-event} & Social & \texttt{user-repeat} & Binary (AUC$\uparrow$) & 5 & 44.8M & 3,195 & 1,187 & 295 & 149 & 2 & 6 & 12 \\
-\texttt{rel-event} & Social & \texttt{user-ignore} & Binary (AUC$\uparrow$) & 5 & 44.8M & 21,252 & 9,124 & 2,299 & 1,138 & 6 & 6 & 36 \\
-\texttt{rel-event} & Social & \texttt{user-attendance} & Regr.\ (MAE$\downarrow$) & 5 & 44.8M & 21,252 & 9,124 & 2,299 & 1,138 & 6 & 6 & 36 \\
+\texttt{rel-event} & \texttt{user-repeat} & Bin (AUC) & 5 & 44.82M & 2,927 & 2,927 & 268 & 246 & 8 & 1,187 & 295 & (2, 6, 12) & 5/7d(7d) \\
+\texttt{rel-event} & \texttt{user-ignore} & Bin (AUC) & 5 & 44.82M & 19,239 & 19,239 & 2,013 & 1,958 & 8 & 9,124 & 2,299 & (6, 6, 36) & 5/7d(7d) \\
+\texttt{rel-event} & \texttt{user-attendance} & Reg (MAE) & 5 & 44.82M & 19,239 & 19,239 & 2,013 & 1,958 & 8 & 9,124 & 2,299 & (6, 6, 36) & 5/7d(7d) \\
 \arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
-\texttt{rel-trial} & Clinical & \texttt{study-outcome} & Binary (AUC$\uparrow$) & 15 & 5.85M & 12,954 & 12,954 & 3,241 & 1,619 & 4 & 6 & 24 \\
-\texttt{rel-trial} & Clinical & \texttt{study-adverse} & Regr.\ (MAE$\downarrow$) & 15 & 5.85M & 46,931 & 46,931 & 11,687 & 5,874 & 6 & 6 & 36 \\
-\texttt{rel-trial} & Clinical & \texttt{site-success} & Regr.\ (MAE$\downarrow$) & 15 & 5.85M & 69,740 & 56,281 & 14,095 & 7,031 & 6 & 6 & 36 \\
+\texttt{rel-trial} & \texttt{study-outcome} & Bin (AUC) & 15 & 5.85M & 11,994 & 11,994 & 960 & 825 & 19 & 12,954 & 3,241 & (4, 6, 24) & 5/365d(365d) \\
+\texttt{rel-trial} & \texttt{study-adverse} & Reg (MAE) & 15 & 5.85M & 43,335 & 43,335 & 3,596 & 3,098 & 19 & 46,931 & 11,687 & (6, 6, 36) & 5/365d(365d) \\
+\texttt{rel-trial} & \texttt{site-success} & Reg (MAE) & 15 & 5.85M & 151,407 & \textbf{50,000}* & 19,740 & 22,617 & 3 & 56,281 & 14,095 & (6, 6, 36) & 5/365d(365d) \\
 \arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
-\texttt{rel-hm} & E-Comm & \texttt{user-churn} & Binary (AUC$\uparrow$) & 3 & 16.9M & 126,556 & 117,521 & 29,123 & 14,733 & 6 & 6 & 36 \\
-\texttt{rel-hm} & E-Comm & \texttt{item-sales} & Regr.\ (MAE$\downarrow$) & 3 & 16.9M & 155,542 & 105,542 & 26,651 & 13,148 & 6 & 6 & 36 \\
+\texttt{rel-hm} & \texttt{user-churn} & Bin (AUC) & 3 & 16.93M & 3,832,692 & \textbf{50,000}* & 76,556 & 74,575 & 8 & 117,521 & 29,123 & (6, 6, 36) & 5/7d(7d) \\
+\texttt{rel-hm} & \texttt{item-sales} & Reg (MAE) & 3 & 16.93M & 5,488,184 & \textbf{50,000}* & 105,542 & 105,542 & 23 & 105,542 & 26,651 & (6, 6, 36) & 5/7d(7d) \\
 \arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
-\texttt{rel-arxiv} & Academic & \texttt{paper-citation} & Binary (AUC$\uparrow$) & 6 & 2.73M & 205,845 & 155,845 & 39,238 & 19,434 & 6 & 6 & 36 \\
-\texttt{rel-arxiv} & Academic & \texttt{author-publication} & Regr.\ (MAE$\downarrow$) & 6 & 2.73M & 89,015 & 64,189 & 16,246 & 7,990 & 6 & 6 & 36 \\
+\texttt{rel-arxiv} & \texttt{paper-citation} & Bin (AUC) & 6 & 2.73M & 534,233 & \textbf{50,000}* & 155,845 & 193,696 & 4 & 155,845 & 39,238 & (6, 6, 36) & 3/182d(182d) \\
+\texttt{rel-arxiv} & \texttt{author-publication} & Reg (MAE) & 6 & 2.73M & 210,769 & \textbf{50,000}* & 39,015 & 39,655 & 3 & 64,189 & 16,246 & (6, 6, 36) & 3/182d(182d) \\
 \arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
-\texttt{rel-stack} & Q\&A & \texttt{user-engagement} & Binary (AUC$\uparrow$) & 7 & 5.40M & 135,838 & 85,838 & 21,766 & 10,679 & 6 & 6 & 36 \\
-\texttt{rel-stack} & Q\&A & \texttt{user-badge} & Binary (AUC$\uparrow$) & 7 & 5.40M & 297,398 & 247,398 & 62,161 & 30,873 & 6 & 6 & 36 \\
-\texttt{rel-stack} & Q\&A & \texttt{post-votes} & Regr.\ (MAE$\downarrow$) & 7 & 5.40M & 206,230 & 156,230 & 39,123 & 19,518 & 6 & 6 & 36 \\
+\texttt{rel-stack} & \texttt{user-engagement} & Bin (AUC) & 7 & 5.40M & 1,360,850 & \textbf{50,000}* & 85,838 & 88,137 & 5 & 85,838 & 21,766 & (6, 6, 36) & 5/91d(91d) \\
+\texttt{rel-stack} & \texttt{user-badge} & Bin (AUC) & 7 & 5.40M & 3,386,276 & \textbf{50,000}* & 247,398 & 255,360 & 5 & 247,398 & 62,161 & (6, 6, 36) & 5/91d(91d) \\
+\texttt{rel-stack} & \texttt{post-votes} & Reg (MAE) & 7 & 5.40M & 2,454,038 & \textbf{50,000}* & 156,230 & 160,903 & 6 & 156,230 & 39,123 & (6, 6, 36) & 5/91d(91d) \\
+\midrule
+\rowcolor{secbg}\multicolumn{14}{l}{\textbf{Prospective Untouched 6th Warehouse DB (Prespecified \texttt{Def.\ e-BH*} / \texttt{e-LOND*} \& Retrospective Gates in Tables~\ref{tab:final_main16_primary} \& \ref{tab:app_v17_locked_3seed})}} \\
+\texttt{rel-avito} & \texttt{user-clicks} & Bin (AUC) & 8 & 24.65M & 59,454 & \textbf{50,000}* & 21,183 & 47,996 & 7 & 38,071 & 9,589 & (6, 6, 36) & 2/4d(4d) \\
+\texttt{rel-avito} & \texttt{user-visits} & Bin (AUC) & 8 & 24.65M & 86,619 & \textbf{50,000}* & 29,979 & 36,129 & 7 & 44,430 & 11,264 & (6, 6, 36) & 2/4d(4d) \\
+\texttt{rel-avito} & \texttt{ad-ctr} & Reg (MAE) & 8 & 24.65M & 5,100 & 5,100 & 1,766 & 1,816 & 5 & 4,267 & 1,057 & (3, 6, 18) & 2/4d(4d) \\
+\midrule
+\rowcolor{secbg}\multicolumn{14}{l}{\textbf{Prospectively Specified Untouched 7th Warehouse DB (\texttt{MatchBonf*} Fixed as Single Primary Gate; Tables~\ref{tab:final_main16_primary}, \ref{tab:app_v23_undisc_ratebeer}b \& \ref{tab:app_v17_locked_3seed}d)}} \\
+\texttt{rel-ratebeer} & \texttt{beer-churn} & Bin (AUC) & 13 & 16.87M & 2,470,686 & \textbf{50,000}* & 92,367 & 79,927 & 15 & 123,817 & 30,991 & (6, 6, 36) & 5/90d(90d) \\
+\texttt{rel-ratebeer} & \texttt{brewer-dormant} & Bin (AUC) & 13 & 16.87M & 98,697 & \textbf{50,000}* & 15,840 & 16,366 & 12 & 27,224 & 6,952 & (6, 6, 36) & 5/365d(365d) \\
+\texttt{rel-ratebeer} & \texttt{user-churn} & Bin (AUC) & 13 & 16.87M & 373,709 & \textbf{50,000}* & 19,908 & 9,392 & 5 & 49,789 & 12,393 & (6, 6, 36) & 5/90d(90d) \\
+\texttt{rel-ratebeer} & \texttt{user-count} & Reg (MAE) & 13 & 16.87M & 373,709 & \textbf{50,000}* & 19,908 & 9,392 & 5 & 49,789 & 12,393 & (6, 6, 36) & 5/90d(90d) \\
+\midrule
+\rowcolor{secbg}\multicolumn{14}{l}{\textbf{Prospectively Fixed Untouched 8th Warehouse DB (\texttt{MatchBonf*} Fixed as Single Primary Gate; Tables~\ref{tab:final_main16_primary}, \ref{tab:app_v23_undisc_ratebeer}b \& \ref{tab:app_v17_locked_3seed}d)}} \\
+\texttt{rel-amazon} & \texttt{user-churn} & Bin (AUC) & 3 & 23.22M & 4,708,383 & \textbf{50,000}* & 409,792 & 351,885 & 3 & 444,482 & 111,127 & (6, 6, 36) & 5/91d(91d) \\
+\texttt{rel-amazon} & \texttt{item-churn} & Bin (AUC) & 3 & 23.22M & 2,536,014 & \textbf{50,000}* & 177,689 & 166,842 & 4 & 199,398 & 49,647 & (6, 6, 36) & 5/91d(91d) \\
+\texttt{rel-amazon} & \texttt{user-ltv} & Reg (MAE) & 3 & 23.22M & 4,708,383 & \textbf{50,000}* & 409,792 & 351,885 & 3 & 444,482 & 111,127 & (6, 6, 36) & 5/91d(91d) \\
+\texttt{rel-amazon} & \texttt{item-ltv} & Reg (MAE) & 3 & 23.22M & 2,707,679 & \textbf{50,000}* & 166,978 & 178,334 & 4 & 190,673 & 47,417 & (6, 6, 36) & 5/91d(91d) \\
 \bottomrule
+\multicolumn{14}{l}{\scriptsize *Deterministic 50,000-row chronological anchor subsample (\texttt{seed=42}) applied identically to all methods; validation, test, and all 140.6M DB rows (140.5M warehouse) are 100\% unmodified. Sum of folds: 107 warehouse (122 all-27).} \\
 \end{tabular}%
 }
 \end{table*}

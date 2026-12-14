@@ -31,6 +31,7 @@ Theoretical Guarantees (CHRONO-RSI Theorem 1 & Theorem 2):
 from __future__ import annotations
 
 import math
+import secrets
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -196,20 +197,25 @@ def build_f0_entity_pairs(
     fold_ids: np.ndarray,
     seed: int = 42,
     z_base: Optional[np.ndarray] = None,
+    exact_ts_match: bool = False,
 ) -> Tuple[List[Tuple[np.ndarray, np.ndarray, int]], np.ndarray]:
     """Construct strictly sigma(H_{r-1}, X_base)-measurable disjoint entity pairs (a_p, b_p) in fresh cohort E_r.
 
     Depends ONLY on anchor entity IDs, walk-forward fold memberships, timestamps, and optionally
     the H_{r-1}-frozen base-model prognostic margin `z_base` (ZERO label Y access, ZERO candidate f_i access!):
-      - Entities are stratified by their EXACT walk-forward fold signature `tuple(fold_ids[pos_arr])`,
-        guaranteeing `fold_ids[idx_a[s]] == fold_ids[idx_b[s]]` at every position s = 1..L_p so
-        swapped predictions ALWAYS evaluate the exact same H_{r-1}-fitted fold adapter h_i^{(m)}.
+      - Entities are stratified by their EXACT walk-forward fold signature `tuple(fold_ids[pos_arr])`
+        (or `(fold_id, ts_bucket)` when `exact_ts_match=True`: exact timestamp when a fold has <= 64
+        distinct cutoffs, calendar day when <= 64 distinct days, else 16 within-fold chronological quantile
+        bins computed strictly from `timestamps_ns`), guaranteeing `fold_ids[idx_a[s]] == fold_ids[idx_b[s]]`
+        at every position s = 1..L_p so swapped predictions ALWAYS evaluate the exact same H_{r-1}-fitted
+        fold adapter h_i^{(m)}.
       - When `z_base` is supplied (v10 Prognostic Base-Margin-Matched Pairing, Hansen 2008), entities within
-        each exact fold signature are ordered by `(round(mean_z_base, 6), MD5(seed || "pair" || e))` and
+        each exact stratum are ordered by `(round(mean_z_base, 6), MD5(seed || "pair" || e))` and
         paired adjacently `(2k, 2k+1)` with a fair deterministic flip, matching paired entities on their
         frozen base prognostic score to neutralize correlated conditional nulls F = phi(X_base) + eta.
       - When `z_base` is None (legacy v9 plain mode), entities are paired in uniform MD5 hash order.
-      - Rare odd-stratum singletons are matched on their exact shared fold intersection.
+      - Rare odd-stratum singletons are matched on their exact shared fold (and ts_bucket when
+        `exact_ts_match=True`) intersection.
       - Final disjoint pairs are ordered chronologically by `max(first_ts_a, first_ts_b)`.
     """
     import hashlib
@@ -218,19 +224,41 @@ def build_f0_entity_pairs(
     if n < 2:
         return [], np.empty(0, dtype=np.int32)
 
+    # Strictly sigma(X_base)-measurable within-fold timestamp bucket key when exact_ts_match=True
+    ts_key_arr: Optional[np.ndarray] = None
+    if exact_ts_match:
+        ts_key_arr = np.empty(n, dtype=np.int64)
+        day_ns = np.int64(86_400_000_000_000)
+        for fid in np.unique(fold_ids):
+            fmask = fold_ids == fid
+            ts_f = timestamps_ns[fmask]
+            uniq_ts = np.unique(ts_f)
+            if len(uniq_ts) <= 64:
+                ts_key_arr[fmask] = ts_f
+            else:
+                days_f = ts_f // day_ns
+                if len(np.unique(days_f)) <= 64:
+                    ts_key_arr[fmask] = days_f
+                else:
+                    qs = np.quantile(ts_f.astype(np.float64), np.linspace(0.0, 1.0, 17)[1:-1])
+                    ts_key_arr[fmask] = np.searchsorted(qs, ts_f.astype(np.float64), side="right").astype(np.int64)
+
     ent_rows: Dict[Any, List[int]] = {}
     for pos in range(n):
         e = entity_ids[pos]
         ent_rows.setdefault(e, []).append(pos)
 
     zb_arr = np.asarray(z_base, dtype=np.float64) if z_base is not None else None
-    strata: Dict[Tuple[int, ...], List[Tuple[Tuple[float, str], int, Any, np.ndarray]]] = {}
+    strata: Dict[Tuple[Any, ...], List[Tuple[Tuple[float, str], int, Any, np.ndarray]]] = {}
     for e, pos_list in ent_rows.items():
         pos_arr = np.asarray(pos_list, dtype=np.int64)
         # Sort each entity's rows deterministically by (fold_id, timestamp)
         ord_e = np.lexsort((timestamps_ns[pos_arr], fold_ids[pos_arr]))
         pos_arr = pos_arr[ord_e]
-        fold_sig = tuple(int(f) for f in fold_ids[pos_arr])
+        if ts_key_arr is not None:
+            fold_sig: Tuple[Any, ...] = tuple((int(fold_ids[p]), int(ts_key_arr[p])) for p in pos_arr)
+        else:
+            fold_sig = tuple(int(f) for f in fold_ids[pos_arr])
         first_ts = int(timestamps_ns[pos_arr[0]])
         h_hex = hashlib.md5(f"{seed}|pair|{e}".encode("utf-8")).hexdigest()
         if zb_arr is not None:
@@ -243,13 +271,14 @@ def build_f0_entity_pairs(
         strata.setdefault(fold_sig, []).append((sort_key, first_ts, e, pos_arr))
 
     raw_pairs: List[Tuple[int, int, np.ndarray, np.ndarray]] = []
-    # Bucket odd-stratum singletons by their most recent fold for exact same-fold fallback pairing
-    leftovers_by_last_fold: Dict[int, List[Tuple[Tuple[float, str], int, Any, np.ndarray]]] = {}
+    # Bucket odd-stratum singletons by their most recent stratum key for exact fallback pairing
+    leftovers_by_last_key: Dict[Any, List[Tuple[Tuple[float, str], int, Any, np.ndarray]]] = {}
 
     for fold_sig, members in sorted(strata.items()):
         # Sort by (mean_z_base, MD5 hash) when z_base given, else uniform MD5 hash
         members.sort(key=lambda item: item[0])
         m_len = len(members)
+        last_fold_id = int(fold_sig[-1][0]) if ts_key_arr is not None else int(fold_sig[-1])
         for i in range(0, m_len - 1, 2):
             _, t1, e1, arr1 = members[i]
             _, t2, e2, arr2 = members[i + 1]
@@ -257,31 +286,34 @@ def build_f0_entity_pairs(
             flip = int(hashlib.md5(f"{seed}|flip|{lo_e}|{hi_e}".encode("utf-8")).hexdigest()[:8], 16) & 1
             if flip == 1:
                 arr1, arr2 = arr2, arr1
-            raw_pairs.append((max(t1, t2), fold_sig[-1], arr1, arr2))
+            raw_pairs.append((max(t1, t2), last_fold_id, arr1, arr2))
         if m_len % 2 == 1:
-            leftovers_by_last_fold.setdefault(fold_sig[-1], []).append(members[-1])
+            leftovers_by_last_key.setdefault(fold_sig[-1], []).append(members[-1])
 
-    # Pair leftover singletons sharing the same fold(s), slicing strictly to common fold positions!
-    for lf, l_members in sorted(leftovers_by_last_fold.items()):
+    # Pair leftover singletons sharing the same fold (and ts_key when exact_ts_match=True),
+    # slicing strictly to common key positions!
+    for _, l_members in sorted(leftovers_by_last_key.items()):
         l_members.sort(key=lambda item: item[0])
         for i in range(0, len(l_members) - 1, 2):
             _, _, e1, arr1 = l_members[i]
             _, _, e2, arr2 = l_members[i + 1]
-            f1_map: Dict[int, List[int]] = {}
-            f2_map: Dict[int, List[int]] = {}
+            f1_map: Dict[Any, List[int]] = {}
+            f2_map: Dict[Any, List[int]] = {}
             for idx in arr1:
-                f1_map.setdefault(int(fold_ids[idx]), []).append(int(idx))
+                k = (int(fold_ids[idx]), int(ts_key_arr[idx])) if ts_key_arr is not None else int(fold_ids[idx])
+                f1_map.setdefault(k, []).append(int(idx))
             for idx in arr2:
-                f2_map.setdefault(int(fold_ids[idx]), []).append(int(idx))
-            common_f = sorted(set(f1_map.keys()) & set(f2_map.keys()))
-            if not common_f:
+                k = (int(fold_ids[idx]), int(ts_key_arr[idx])) if ts_key_arr is not None else int(fold_ids[idx])
+                f2_map.setdefault(k, []).append(int(idx))
+            common_k = sorted(set(f1_map.keys()) & set(f2_map.keys()))
+            if not common_k:
                 continue
             a1_list: List[int] = []
             a2_list: List[int] = []
-            for cf in common_f:
-                k_take = min(len(f1_map[cf]), len(f2_map[cf]))
-                a1_list.extend(f1_map[cf][-k_take:])
-                a2_list.extend(f2_map[cf][-k_take:])
+            for ck in common_k:
+                k_take = min(len(f1_map[ck]), len(f2_map[ck]))
+                a1_list.extend(f1_map[ck][-k_take:])
+                a2_list.extend(f2_map[ck][-k_take:])
             a1 = np.asarray(a1_list, dtype=np.int64)
             a2 = np.asarray(a2_list, dtype=np.int64)
             lo_e, hi_e = (str(e1), str(e2)) if str(e1) <= str(e2) else (str(e2), str(e1))
@@ -289,7 +321,8 @@ def build_f0_entity_pairs(
             if flip == 1:
                 a1, a2 = a2, a1
             t_max = max(int(timestamps_ns[a1[0]]), int(timestamps_ns[a2[0]]))
-            raw_pairs.append((t_max, common_f[-1], a1, a2))
+            last_cf = int(common_k[-1][0]) if ts_key_arr is not None else int(common_k[-1])
+            raw_pairs.append((t_max, last_cf, a1, a2))
 
     # Order disjoint pairs chronologically for strictly causal predictable martingale processing
     raw_pairs.sort(key=lambda item: item[0])
@@ -301,36 +334,59 @@ def build_f0_entity_pairs(
 def compute_paired_swap_rand_pvalue(
     d_pairs: Sequence[float],
     n_perm: int = 19999,
-    seed: int = 42,
-) -> float:
-    """Exact finite-sample Monte Carlo sign-flip randomization p-value on Paired-Swap differences D_p.
+    seed: Optional[int] = None,
+    exact_orbit_max_p: int = 14,
+    return_meta: bool = False,
+) -> Any:
+    """Exact finite-sample sign-flip randomization p-value on Paired-Swap differences D_p.
 
-    Under Assumption 1 (conditional pairwise exchangeability: P(eps_p = +1 | U_r, eps_{1:p-1}) = 1/2),
-    the observed sum T_obs = sum_p D_p has exact conditional null distribution sum_p eps_p |D_p|.
-    Using Phipson & Smyth (2010) exact +1/(B+1) Monte Carlo calibration guarantees:
-        P_{H_0}(p_rand <= u | U_r) <= u   for ALL u in [0, 1] and ALL pair counts P >= 1!
+    Strictly filtration-compliant implementation matching Theorem 1(a):
+      - If P <= exact_orbit_max_p (default 14, 2^P <= 16,384): exact complete-orbit enumeration
+        over all 2^P sign vectors in {-1, +1}^P (zero Monte Carlo randomness; exact conditional
+        super-uniformity P_{H_0}(p_exact <= u | S_r) <= u for all u in [0, 1]).
+      - If P > exact_orbit_max_p: draws a fresh exogenous 64-bit OS-entropy seed via
+        `secrets.randbits(64)` when `seed is None` (strictly independent of F_0, cohort seed_part,
+        database D, labels Y, and S_r; logged post-scoring for auditability), yielding exact
+        Phipson-Smyth +1/(B+1) conditional super-uniformity P_{H_0}(p_rand <= u | S_r) <= u
+        for ALL u in [0, 1].
+      - If P < 4 or T_obs <= 0: returns 1.0 (strictly super-uniform for every u in [0, 1]).
     """
     d = np.asarray(d_pairs, dtype=np.float64)
     d = d[np.isfinite(d) & (np.abs(d) > 1e-12)]
     n_p = len(d)
     if n_p < 4:
-        return 1.0
+        return (1.0, {"mode": "degenerate_small_p", "n_p": int(n_p), "mc_audit_seed": None}) if return_meta else 1.0
     t_obs = float(np.sum(d))
     if t_obs <= 0.0:
-        return 0.5
-    tol = 1e-12 * float(np.sum(np.abs(d)))
+        return (1.0, {"mode": "non_positive_t_obs", "n_p": int(n_p), "mc_audit_seed": None}) if return_meta else 1.0
+    abs_d = np.abs(d)
+    tol = 1e-12 * float(np.sum(abs_d))
     thr = t_obs - tol
-    rng = np.random.default_rng(int(seed) & 0xFFFFFFFF)
+
+    if n_p <= int(exact_orbit_max_p):
+        n_orb = 1 << n_p
+        bits = (np.arange(n_orb, dtype=np.uint32)[:, None] >> np.arange(n_p, dtype=np.uint32)) & 1
+        signs = (bits.astype(np.float64) * 2.0) - 1.0
+        sums = signs @ abs_d
+        exceed = int(np.sum(sums >= thr))
+        p_val = float(exceed / n_orb)
+        meta = {"mode": "exact_orbit", "n_p": int(n_p), "orbit_size": int(n_orb), "mc_audit_seed": None}
+        return (p_val, meta) if return_meta else p_val
+
+    mc_seed = int(secrets.randbits(64)) if seed is None else (int(seed) & 0xFFFFFFFFFFFFFFFF)
+    rng = np.random.default_rng(mc_seed)
     exceed = 0
     chunk = 2500
     done = 0
     while done < n_perm:
         m = min(chunk, n_perm - done)
         signs = (rng.integers(0, 2, size=(m, n_p), dtype=np.int8) * 2 - 1).astype(np.float64)
-        sums = signs @ d
+        sums = signs @ abs_d
         exceed += int(np.sum(sums >= thr))
         done += m
-    return float((1 + exceed) / (n_perm + 1))
+    p_val = float((1 + exceed) / (n_perm + 1))
+    meta = {"mode": "fresh_os_mc", "n_p": int(n_p), "n_perm": int(n_perm), "mc_audit_seed": int(mc_seed)}
+    return (p_val, meta) if return_meta else p_val
 
 
 def compute_paired_swap_diffs_and_envelopes(
@@ -430,6 +486,8 @@ class GateDecision:
     worst_fold_gain: float
     reason: str
     is_stable: bool = False
+    mc_audit_seed: Optional[int] = None
+    rand_mode: str = ""
 
 
 class WalkForwardMartingaleGate:
@@ -784,9 +842,9 @@ class WalkForwardMartingaleGate:
         mdl_complexity: float,
         active_fold_mask: Optional[Sequence[bool]] = None,
         n_perm: int = 19999,
-        perm_seed: int = 42,
+        perm_seed: Optional[int] = None,
     ) -> Tuple[GateDecision, float]:
-        """Score a candidate using Exact Sign-Flip Randomization p_rand & Wang-Ramdas Step-Calibrated E-Value."""
+        """Score a candidate using Exact-Orbit (P<=14) / Fresh OS-Entropy (P>14) Randomization p_rand & Wang-Ramdas Step-Calibrated E-Value."""
         fg_all = np.asarray(fold_gains, dtype=np.float64)
         if active_fold_mask is not None:
             fm = np.asarray(active_fold_mask, dtype=bool)
@@ -794,7 +852,9 @@ class WalkForwardMartingaleGate:
         else:
             fg_act = fg_all
 
-        p_rand = compute_paired_swap_rand_pvalue(d_pairs, n_perm=n_perm, seed=perm_seed)
+        p_rand, mc_meta = compute_paired_swap_rand_pvalue(
+            d_pairs, n_perm=n_perm, seed=perm_seed, return_meta=True
+        )
         cal_e, raw_cal_e, log_cal_e, mdl_prior = self.compute_calibrated_by_evalue(p_rand, mdl_complexity)
 
         pos_ratio = float(np.mean(fg_act > 0.0)) if len(fg_act) > 0 else 0.0
@@ -830,6 +890,8 @@ class WalkForwardMartingaleGate:
             worst_fold_gain=worst_fold,
             reason=reason,
             is_stable=is_stable,
+            mc_audit_seed=mc_meta.get("mc_audit_seed"),
+            rand_mode=str(mc_meta.get("mode", "")),
         )
         return dec, float(p_rand)
 
@@ -840,7 +902,7 @@ class WalkForwardMartingaleGate:
         mdl_complexity: float,
         active_fold_mask: Optional[Sequence[bool]] = None,
         n_perm: int = 19999,
-        perm_seed: int = 42,
+        perm_seed: Optional[int] = None,
     ) -> Tuple[GateDecision, float]:
         """Valid Simple Budget-Matched Baseline: Exact Sign-Flip Randomization p_rand + Pre-Allocated Bonferroni (alpha/M_max).
 
@@ -867,6 +929,47 @@ class WalkForwardMartingaleGate:
         else:
             dec.accepted = False
             dec.reason = f"rand_bonf_reject(p={p_rand:.5g}>{alpha_bonf:.5g})"
+        self.history.append(dec)
+        return dec, p_rand
+
+    def evaluate_matched_k1_bonf(
+        self,
+        d_pairs: Sequence[float],
+        fold_gains: Sequence[float],
+        mdl_complexity: float,
+        active_fold_mask: Optional[Sequence[bool]] = None,
+        n_perm: int = 19999,
+        perm_seed: Optional[int] = None,
+    ) -> Tuple[GateDecision, float]:
+        """Error-Matched Same-Probe k=1 Bonferroni Baseline (p_rand <= w_i * alpha / (M_max * H_{M_max}) + is_stable).
+
+        Uses the EXACT same entity firewall, Paired-Swap probe, MDL prior weight w_i, fold-consistency filter
+        `is_stable`, and harmonic factor 1/H_{M_max} as CHRONO-RSI (Deferred e-BH) and Uniform e-LOND —
+        matching their empirical hard-null FWER (2.1%) while differing ONLY in lacking online (R+k) threshold
+        relaxation and cross-round deferral!
+        """
+        dec, p_rand = self.score_candidate_calibrated(
+            d_pairs,
+            fold_gains,
+            mdl_complexity=mdl_complexity,
+            active_fold_mask=active_fold_mask,
+            n_perm=n_perm,
+            perm_seed=perm_seed,
+        )
+        thr_e = float(self.max_candidates) / max(float(self.alpha), 1e-12)
+        mdl_prior = 2.0 ** (-self.gamma_mdl * float(mdl_complexity))
+        alpha_eff = mdl_prior * float(self.alpha) / (float(self.max_candidates) * self.harmonic_m)
+        dec.alpha_k = alpha_eff
+        dec.threshold_e = thr_e
+        if dec.is_stable and dec.e_value >= thr_e - 1e-9:
+            dec.accepted = True
+            dec.reason = f"matched_k1_bonf_accept(p={p_rand:.5g}<={alpha_eff:.5g})"
+        else:
+            dec.accepted = False
+            if not dec.is_stable:
+                dec.reason = f"matched_k1_bonf_unstable({dec.reason})"
+            else:
+                dec.reason = f"matched_k1_bonf_reject(p={p_rand:.5g}>{alpha_eff:.5g})"
         self.history.append(dec)
         return dec, p_rand
 

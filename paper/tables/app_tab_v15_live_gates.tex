@@ -1,0 +1,30 @@
+\begin{table*}[t]
+\centering
+\caption{End-to-end live dynamic gate evaluation under the final deterministic PIT compiler (mandatory secondary tie-breaking) and exact-orbit ($P_{\mathrm{nz}}{\le}14$) $+$ fresh 64-bit OS-entropy ($P_{\mathrm{nz}}{>}14$) randomization ($\alpha{=}15\%$). \textbf{(a)}~Live dynamic 24-trial Semi-Synthetic GT (8 Cls tasks $\times$ 3 seeds, 6 true $+$ 30 hard conditional nulls) where each gate runs independently from Round~1 and updates its own active base $X_{\mathrm{dev}}$. \textbf{(b)}~Matched 18-run (6 tasks $\times$ 3 full-search seeds) live LLM head-to-head comparison against \texttt{Single-Pass NoDefer-eBH} and \texttt{Valid-Rand-Bonf} at identical cohort partition, prompt, and budget $M_{\max}{=}36$.}
+\label{tab:app_v15_live_gates}
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{0.98}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\rowcolor{secbg}\multicolumn{9}{l}{\textbf{(a) Live Dynamic Round-by-Round Semi-Synthetic GT (24 Trials, Independent Active-Base Evolution, Final Fresh-OS Randomizer)}} \\
+Online Valid Gate & TP (/144) & FP (/720) & Mean FDP & Pool FDP & Recall & Macro F1 & Deferred Resc. & LGB Test AUC \\
+\midrule
+Uniform Online e-LOND ($\gamma_k{=}1/M_{\max}$) & 58 & 0 & 0.0\% & 0.0\% & 40.3\% & 48.8\% & 0 (single-pass) & 0.7041 \\
+Single-Pass NoDefer-eBH (Live Base) & 58 & 1 & 1.4\% & 1.7\% & 40.3\% & 48.6\% & 0 (single-pass) & 0.7038 \\
+\rowcolor{ourrow}\textbf{Deferred Online e-BH (\textsc{CHRONO-RSI})} & 58 & 1 & 1.4\% & 1.7\% & 40.3\% & 48.6\% & +0 TP / 0 FP & 0.7038 \\
+Valid-Rand-Bonf ($p_i^{\mathrm{rand}} \le \alpha/M_{\max}$) & 62 & 2 & 2.1\% & 3.1\% & 43.1\% & 51.4\% & 0 (single-pass) & 0.7047 \\
+\midrule
+\rowcolor{secbg}\multicolumn{9}{l}{\textbf{(b) Matched 18-Run (6 Tasks $\times$ 3 Full-Search Seeds) Live LLM Head-to-Head (Final Deterministic PIT + Fresh-OS Randomizer)}} \\
+Live Full-Search Gate & \texttt{u-ign} & \texttt{s-adv} & \texttt{u-chn} & \texttt{i-sal} & \texttt{p-cit} & \texttt{u-eng} & \textbf{18-Run Gain} & Feats / Time \\
+\midrule
+\rowcolor{ourrow}\textbf{\textsc{CHRONO-RSI} (Deferred Cal-eBH)} & +64.52\% & +3.33\% & +29.70\% & +52.27\% & +59.80\% & +71.44\% & \textbf{+46.84\%} & 6.17f / 222s \\
+Single-Pass NoDefer Cal-eBH & +33.76\% & +2.53\% & +29.05\% & +51.92\% & +58.35\% & +71.39\% & \textbf{+41.17\%} & 5.78f / 188s \\
+Valid-Rand-Bonf ($p_i^{\mathrm{rand}} \le \alpha/M_{\max}$) & +65.50\% & +2.19\% & +29.80\% & +52.05\% & +59.69\% & +71.71\% & \textbf{+46.83\%} & 5.00f / 216s \\
+\midrule
+\multicolumn{9}{l}{\scriptsize Paired 95\% Bootstrap CIs (10K): \texttt{CRSI $-$ Valid-Rand-Bonf} = \textbf{+0.02\%} (Run-18 [-1.78, +1.61]\%, Task-6 [-0.47, +0.54]\%, DB-5 +0.01\% [-0.57, +0.64]\%, $\Delta$Feats +1.17).} \\
+\multicolumn{9}{l}{\scriptsize \texttt{CRSI $-$ NoDefer-eBH} = \textbf{+5.68\%} (Run-18 [+0.46, +14.52]\%, Task-6 [+0.38, +15.76]\%, DB-5 +6.71\% [+0.38, +18.78]\%, 2 rescues; excl.\ \texttt{user-ignore} LLM variance, +0.66\% on 5 tasks).} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

@@ -1,0 +1,102 @@
+\begin{table*}[t]
+\centering
+\caption{Exact-vs.-fitted null calibration, exact-$k{=}1$-matched coupled-randomness gate frontier, and 100\% balanced 2$\times$2 hard-null counts plus prospectively fixed compact selectors (\texttt{Pos5}/\texttt{Fix4}) on the exact same 240 pools ($\alpha{=}15\%$ unless noted). (a)~Exact Assumption~\ref{assump:exch} ($\delta_p{\equiv}0, \hat{g}{\equiv}0$) vs.\ fitted residualizers (40 trials $\times$ 36 slots). (b1)~Coupled fresh-OS live frontier (24 trials each at $K^*{=}6,12$; batch ledger and worked traces in Table~\ref{tab:app_v16_batch_ledger}). (c)~100\% balanced 2$\times$2 hard-null audit (240/240/cell).}
+\label{tab:app_v16_exact_frontier}
+\setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{0.88}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+\rowcolor{secbg}\multicolumn{10}{l}{\textbf{(a) Exact Assumption~\ref{assump:exch} ($\delta_p{\equiv}0$) vs.\ Fitted-Residualizer Irrelevant Nulls (40 Trials $\times$ 36 Slots = 1,440 Cands/Cond., Fresh-OS)}} \\
+Null Condition & $p{\le}.001$ & $p{\le}.005$ & $p{\le}.01$ & $p{\le}.05$ & $p{\le}.10$ & Unscr.\ Cal & Unscr.\ Bonf & Full Cal & Full Bonf \\
+\midrule
+\rowcolor{ourrow}Exact Pair-Null ($\delta_p{\equiv}0$, $\hat{g}{\equiv}0$) & 0.07\% & 0.21\% & 0.49\% & 4.86\% & 10.00\% & 1/40 (2.5\%) & 2/40 (5.0\%) & 0/40 (0.0\%) & 0/40 (0.0\%) \\
+Fitted Resid.\ + Pure Noise ($F{\sim}\mathcal{N}(0,1)$) & 0.07\% & 0.49\% & 1.04\% & 4.03\% & 8.68\% & 1/40 (2.5\%) & 5/40 (12.5\%) & 1/40 (2.5\%) & 4/40 (10.0\%) \\
+Fitted Resid.\ + Nonlinear Irrel.\ ($Y\perp F\mid X$) & 0.14\% & 0.62\% & 1.11\% & 4.31\% & 9.03\% & 2/40 (5.0\%) & 9/40 (22.5\%) & 2/40 (5.0\%) & 9/40 (22.5\%) \\
+\midrule
+\rowcolor{secbg}\multicolumn{10}{l}{\textbf{(b1) Coupled-Randomness Exact-$k{=}1$-Matched Live Frontier (24 Trials / 8 Tasks Each; $K^*{=}6$ vs.\ $K^*{=}12$)}} \\
+Gate \& Nominal Level & \multicolumn{4}{c}{$K^*{=}6$ (144 True / 720 Hard Nulls)} & \multicolumn{4}{c}{$K^*{=}12$ (288 True / 576 Hard Nulls)} & \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Method (Shared Fresh-OS Seeds) & TP (+Resc) & FP (Mean FDP) & Rec / F1 & Test AUC & TP (+Resc) & FP (Mean FDP) & Rec / F1 & Test AUC & Regime \\
+\midrule
+\rowcolor{ourrow}Matched-$k{=}1$ Bonf (Exact MDL) & 51 & 1 (0.7\%) & 35.4\% / 45.7\% & 0.6995 & 105 & 0 (0.0\%) & 36.5\% / 45.7\% & 0.7327 & Exact $k{=}1$ \\
+Matched-$k{=}1$ Bonf ($\alpha/H_{36}$, $w{\equiv}1$) & 51 & 1 (0.7\%) & 35.4\% / 45.7\% & 0.6995 & 105 & 0 (0.0\%) & 36.5\% / 45.7\% & 0.7327 & Exact $w{\equiv}1$ \\
+Nominal Rand-Bonf ($\alpha{=}0.10$) & 53 & 2 (1.2\%) & 36.8\% / 47.2\% & 0.7000 & 109 & 1 (0.5\%) & 37.8\% / 47.3\% & 0.7340 & Mid Bonf \\
+Nominal Rand-Bonf ($\alpha{=}0.15$) & 55 & 4 (2.9\%) & 38.2\% / 48.6\% & 0.7006 & 111 & 6 (3.1\%) & 38.5\% / 47.5\% & 0.7344 & Nom.\ Bonf \\
+\rowcolor{ourrow}Uniform e-LOND (1-Pass, $\alpha{=}0.15$, MDL) & 51 & 3 (2.0\%) & 35.4\% / 45.1\% & 0.6986 & 109 & 4 (1.7\%) & 37.8\% / 46.4\% & 0.7334 & 1-Pass Comp. \\
+Uniform e-LOND ($\alpha{=}0.15$, $w{\equiv}1$ NoMDL) & 51 & 3 (2.0\%) & 35.4\% / 45.1\% & 0.6986 & 109 & 4 (1.7\%) & 37.8\% / 46.4\% & 0.7334 & Unwt 1-Pass \\
+Uniform e-LOND ($\alpha{=}0.25$, MDL) & 53 & 5 (3.9\%) & 36.8\% / 46.3\% & 0.7010 & 111 & 6 (2.7\%) & 38.5\% / 47.0\% & 0.7337 & Single-Pass \\
+Uniform e-LOND ($\alpha{=}0.35$, MDL) & 55 & 6 (4.6\%) & 38.2\% / 47.3\% & 0.7015 & 117 & 11 (5.1\%) & 40.6\% / 48.2\% & 0.7344 & Single-Pass \\
+NoDefer-eBH ($\alpha{=}0.15$, MDL) & 51 & 3 (2.0\%) & 35.4\% / 45.1\% & 0.6986 & 110 & 4 (1.7\%) & 38.2\% / 46.8\% & 0.7339 & Batch 1-Pass \\
+NoDefer-eBH ($\alpha{=}0.35$, MDL) & 55 & 6 (4.6\%) & 38.2\% / 47.3\% & 0.7015 & 117 & 11 (5.1\%) & 40.6\% / 48.2\% & 0.7344 & Batch 1-Pass \\
+\rowcolor{ourrow}\textbf{Deferred e-BH (Prespec., $\alpha{=}0.15$, MDL)} & 52 (+2) & 4 (2.9\%) & 36.1\% / 45.2\% & 0.6997 & 110 (+1) & 7 (2.8\%) & 38.2\% / 46.4\% & 0.7340 & Prespec. \\
+Deferred e-BH ($\alpha{=}0.15$, $w{\equiv}1$ NoMDL) & 52 (+2) & 4 (2.9\%) & 36.1\% / 45.2\% & 0.6997 & 112 (+3) & 9 (3.6\%) & 38.9\% / 46.7\% & 0.7339 & Unwt Def. \\
+Deferred e-BH ($\alpha{=}0.25$, MDL) & 56 (+3) & 7 (5.2\%) & 38.9\% / 47.4\% & 0.7018 & 116 (+2) & 11 (5.1\%) & 40.3\% / 48.0\% & 0.7342 & Mid $\alpha$ \\
+\rowcolor{ourrow}Deferred e-BH ($\alpha{=}0.35$, MDL) & 56 (+2) & 6 (4.6\%) & 38.9\% / 48.0\% & 0.7014 & 121 (+2) & 13 (5.9\%) & 42.0\% / 49.2\% & 0.7354 & High Power \\
+\midrule
+\rowcolor{secbg}\multicolumn{10}{l}{\textbf{(c) 100\% Balanced Gate-Identified 2$\times$2 Hard-Null Per-Cell Counts (8 Cls Tasks $\times$ 5 Seeds $\times$ 6 Families $=$ Exact 240/240 Trials/Cell, Fresh-OS)}} \\
+Gate \& Probe Variant & Orth/Match & Linear & Nonlin. & Shared & Time-Het. & Cov-Het. & Miss-Conf. & Overall $k/240$ & FWER [95\% CI] \\
+\midrule
+Deferred e-BH (Neither) & No / No & 8/40 (20.0\%) & 5/40 (12.5\%) & 0/40 (0.0\%) & 0/40 (0.0\%) & 4/40 (10.0\%) & 1/40 (2.5\%) & 18/240 & 7.50\% [4.8,11.5] \\
+Uniform e-LOND (Neither; $=$ Ex-$k{=}1$ Bonf) & No / No & 7/40 (17.5\%) & 5/40 (12.5\%) & 0/40 (0.0\%) & 0/40 (0.0\%) & 4/40 (10.0\%) & 1/40 (2.5\%) & 17/240 & 7.08\% [4.5,11.0] \\
+Deferred e-BH (Orth-Only) & Yes / No & 0/40 (0.0\%) & 0/40 (0.0\%) & 1/40 (2.5\%) & 0/40 (0.0\%) & 2/40 (5.0\%) & 0/40 (0.0\%) & 3/240 & 1.25\% [0.4,3.6] \\
+Deferred e-BH (Match-Only) & No / Yes & 1/40 (2.5\%) & 2/40 (5.0\%) & 3/40 (7.5\%) & 1/40 (2.5\%) & 0/40 (0.0\%) & 0/40 (0.0\%) & 7/240 & 2.92\% [1.4,5.9] \\
+\rowcolor{ourrow}\textbf{Deferred e-BH (Prespec., Orth+Match)} & Yes / Yes & 0/40 (0.0\%) & 0/40 (0.0\%) & 2/40 (5.0\%) & 0/40 (0.0\%) & 1/40 (2.5\%) & 2/40 (5.0\%) & 5/240 & \safecell{2.08\% [0.9,4.8]} \\
+Uniform e-LOND (1-Pass, Orth+Match) & Yes / Yes & 0/40 (0.0\%) & 0/40 (0.0\%) & 2/40 (5.0\%) & 0/40 (0.0\%) & 1/40 (2.5\%) & 2/40 (5.0\%) & 5/240 & 2.08\% [0.9,4.8] \\
+\rowcolor{ourrow}NoDefer-eBH* (Pathwise Sandwich$^\dagger$, O+M) & Yes / Yes & 0/40 (0.0\%) & 0/40 (0.0\%) & 2/40 (5.0\%) & 0/40 (0.0\%) & 1/40 (2.5\%) & 2/40 (5.0\%) & 5/240 & \safecell{2.08\% [0.9,4.8]} \\
+\rowcolor{ourrow}Matched-$k{=}1$ Bonf (Exact MDL, Orth+Match) & Yes / Yes & 0/40 (0.0\%) & 0/40 (0.0\%) & 2/40 (5.0\%) & 0/40 (0.0\%) & 1/40 (2.5\%) & 2/40 (5.0\%) & 5/240 & 2.08\% [0.9,4.8] \\
+\midrule
+Nominal Bonf ($\alpha{=}0.15$, Neither) & No / No & 12/40 (30.0\%) & 14/40 (35.0\%) & 4/40 (10.0\%) & 3/40 (7.5\%) & 9/40 (22.5\%) & 6/40 (15.0\%) & 48/240 & \alertcell{20.00\% [15.4,25.5]} \\
+Nominal Bonf ($\alpha{=}0.15$, Orth-Only) & Yes / No & 5/40 (12.5\%) & 1/40 (2.5\%) & 7/40 (17.5\%) & 2/40 (5.0\%) & 8/40 (20.0\%) & 9/40 (22.5\%) & 32/240 & 13.33\% [9.6,18.2] \\
+Nominal Bonf ($\alpha{=}0.15$, Match-Only) & No / Yes & 7/40 (17.5\%) & 7/40 (17.5\%) & 6/40 (15.0\%) & 6/40 (15.0\%) & 4/40 (10.0\%) & 4/40 (10.0\%) & 34/240 & 14.17\% [10.3,19.1] \\
+Nominal Bonf ($\alpha{=}0.15$, Orth+Match) & Yes / Yes & 8/40 (20.0\%) & 2/40 (5.0\%) & 7/40 (17.5\%) & 3/40 (7.5\%) & 6/40 (15.0\%) & 6/40 (15.0\%) & 32/240 & 13.33\% [9.6,18.2] \\
+\midrule
+DFS-TopK-Pos5 (Prosp.\ $\Delta{>}0, k{\le}5$) & WF / LGB & 28/40 (70.0\%) & 26/40 (65.0\%) & 40/40 (100\%) & 27/40 (67.5\%) & 26/40 (65.0\%) & 28/40 (70.0\%) & \alertcell{175/240} & \alertcell{72.92\% [67.0,78.1]} \\
+DFS-TopK-Fix4 (Prosp.\ $k{=}4$) & WF / LGB & 40/40 (100\%) & 40/40 (100\%) & 40/40 (100\%) & 40/40 (100\%) & 40/40 (100\%) & 40/40 (100\%) & \alertcell{240/240} & \alertcell{100.0\% [98.4,100]} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize \textbf{Notes:} (b1)~$K^*{=}12$ per-trial paired 95\% CIs vs.\ Exact-$k{=}1$ Bonf (MDL): \texttt{e-LOND} ($\alpha{=}.15$) $\Delta$TP +4 (+0.17/t; 24t $[+0.04,+0.33]$, 8t $[+0.04,+0.29]$), \texttt{Def.\ e-BH} ($\alpha{=}.15$) $\Delta$TP +5 (+0.21/t; 8t $[+0.04,+0.38]$), $\Delta$FP +7; \texttt{Def.} vs.\ \texttt{e-LOND} ($\alpha{=}.35$): $\Delta$TP +4 (8t $[+0.00,+0.33]$). (c)~$^\dagger$Exact pathwise containment on coupled runs: \{\texttt{MatchBonf*}\} $=$ \{\texttt{e-LOND*}\} $\subseteq$ \{\texttt{NoDefer-eBH*}\} $\subseteq$ \{\texttt{Def.\ e-BH*}\} fixes \texttt{NoDefer-eBH*} identically at 3/240 (\texttt{Orth}), 7/240 (\texttt{Match}), and 5/240 (\texttt{O+M}). 8-task cluster paired 95\% CIs (\texttt{Def.\ e-BH}): \texttt{O+M}$-$\texttt{Neither} $-5.42 [-11.68,-0.42]$\,pp; \texttt{Orth}$-$\texttt{Neither} $-6.25 [-11.67,-1.67]$\,pp; \texttt{O+M}$-$\texttt{Orth} $+0.83 [-0.83,+2.08]$\,pp. Compact selectors on exact same 240 pools: \texttt{Pos5} 175/240 (72.92\%, 8-task cluster CI [50.8,92.5]\%, 396 false adm.); \texttt{Fix4} 240/240 (960 false adm.).}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{\textbf{Reconciled Batch-Aware Slot Ledger and Worked Eq.~\eqref{eq:deferred_ebh} Batch-Update Audit} accompanying Table~\ref{tab:app_v16_exact_frontier}(b1). (b2)~Canonical batch-aware mutually exclusive ledger (strictly $\le 1$ $R_{\mathrm{pre}}{=}0, k{=}1$ initiator per trial): a prior-round slot ($r_{\mathrm{prop}}{<}r$) rescued inside the same single $R_{\mathrm{pre}}{=}0, k^*{\ge}2$ Eq.~\eqref{eq:deferred_ebh} batch as a round-$r$ initiator is counted in \texttt{Resc.\ ($R_{\mathrm{pre}}{=}0$)}, while later-round rescues are counted in \texttt{Resc.\ ($R_{\mathrm{pre}}{\ge}1$)}. (b3)~Exact trial-level batch audit for three representative rescue events.}
+\label{tab:app_v16_batch_ledger}
+\setlength{\tabcolsep}{3.2pt}
+\renewcommand{\arraystretch}{0.94}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+\rowcolor{secbg}\multicolumn{10}{l}{\textbf{(b2) Reconciled Batch-Aware Slot Ledger (Cols.\ 2--6 Mutually Exclusive Sum $=$ Col.\ 7 Total TP/FP; Cols.\ 8--9 Overlapping Subset, Not Added)}} \\
+ & \multicolumn{5}{c}{Mutually Exclusive Slot Partition (Init $k{=}1 \le 24$ Trials)} & Sum & \multicolumn{2}{c}{Subset (Not Added)} & \\
+\cmidrule(lr){2-6}\cmidrule(lr){8-9}
+Gate \& Density ($K^*$ / 24t) & Init $k{=}1$ & Joint $R{=}0$ & Curr ($R{\ge}1$/co) & Resc.\ ($R_{\mathrm{pre}}{=}0$) & Resc.\ ($R_{\mathrm{pre}}{\ge}1$) & Total TP/FP & Post-Div.\ TP/FP & Div.\ Trials & Mean FDP \\
+\midrule
+Matched-$k{=}1$ Bonf (Exact MDL, $K^*{=}12$) & 19/0 & 0/0 & 86/0 & 0/0 & 0/0 & \textbf{105/0} & [0/0] & 0/24 & 0.0\% \\
+Nominal Rand-Bonf ($\alpha{=}0.15$, $K^*{=}12$) & 19/0 & 0/0 & 92/6 & 0/0 & 0/0 & \textbf{111/6} & [18/1] & 6/24 & 3.1\% \\
+Uniform e-LOND (1-Pass, $\alpha{=}0.15$, $K^*{=}12$) & 19/0 & 0/0 & 90/4 & 0/0 & 0/0 & \textbf{109/4} & [11/1] & 4/24 & 1.7\% \\
+\rowcolor{ourrow}\textbf{Deferred e-BH (Prespec., $\alpha{=}0.15$, $K^*{=}12$)} & 19/0 & 0/0 & 90/5 & 0/0 & 1/2 & \textbf{110/7} & [14/2] & 6/24 & 2.8\% \\
+Deferred e-BH ($w{\equiv}1$, $\alpha{=}0.15$, $K^*{=}12$) & 19/0 & 0/0 & 90/5 & 0/0 & 3/4 & \textbf{112/9} & [16/2] & 6/24 & 3.6\% \\
+Deferred e-BH ($\alpha{=}0.35$, $K^*{=}12$) & 19/0 & 0/0 & 100/11 & 0/0 & 2/2 & \textbf{121/13} & [40/3] & 12/24 & 5.9\% \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+Matched-$k{=}1$ Bonf (Exact MDL, $K^*{=}6$) & 19/0 & 0/0 & 32/1 & 0/0 & 0/0 & \textbf{51/1} & [0/0] & 0/24 & 0.7\% \\
+Nominal Rand-Bonf ($\alpha{=}0.15$, $K^*{=}6$) & 20/0 & 0/0 & 35/4 & 0/0 & 0/0 & \textbf{55/4} & [10/0] & 6/24 & 2.9\% \\
+Uniform e-LOND (1-Pass, $\alpha{=}0.15$, $K^*{=}6$) & 19/0 & 0/0 & 32/3 & 0/0 & 0/0 & \textbf{51/3} & [3/0] & 1/24 & 2.0\% \\
+\rowcolor{ourrow}\textbf{Deferred e-BH (Prespec., $\alpha{=}0.15$, $K^*{=}6$)} & 19/0 & 0/0 & 31/3 & 0/0 & 2/1 & \textbf{52/4} & [5/0] & 3/24 & 2.9\% \\
+Deferred e-BH ($\alpha{=}0.35$, $K^*{=}6$) & 19/0 & 0/0 & 35/6 & 1/0 & 1/0 & \textbf{56/6} & [13/0] & 8/24 & 4.6\% \\
+\midrule
+\rowcolor{secbg}\multicolumn{10}{l}{\textbf{(b3) Worked Trial-Level Eq.~\eqref{eq:deferred_ebh} Batch-Update Event Audit ($M_{\max}{=}36$; Showing Exact $R_{\mathrm{pre}}$, Batch $k^*$, Rank $k$, $E_i$, Common Batch Cutoff $M/(\alpha(R_{\mathrm{pre}}{+}k^*))$ [Singleton $k{=}1$: $102.86$])}} \\
+Setting \& Trial (Round $r$) & $R_{\mathrm{pre}}$ & Batch $k^*$ & Rank $k$ & Candidate Feature ($r_{\mathrm{prop}}$) & $p_i^{\mathrm{rand}}$ & $E_i^{\mathrm{cal}}$ & Batch Cut & True? & Ledger Bucket \\
+\midrule
+\rowcolor{ourrow}$K^*{=}6,\,\alpha{=}.35$: \texttt{paper-cit.} s42 (R2) & 0 & 2 & 1 & \texttt{citations\_cnt} (R2) & 0.00005 & 102.86 & 51.43 & True & Init $k{=}1$ \\
+\rowcolor{ourrow}$K^*{=}6,\,\alpha{=}.35$: \texttt{paper-cit.} s42 (R2) & 0 & 2 & 2 & \texttt{paperAutho\_w90} (R1) & 0.00345 & 51.43 & 51.43 & True & Resc.\ ($R_{\mathrm{pre}}{=}0$) \\
+$K^*{=}6,\,\alpha{=}.15$: \texttt{paper-cit.} s42 (R4) & 2 & 2 & 1 & \texttt{categories\_mean} (R4) & 0.00005 & 240.00 & 60.00 & True & Curr ($R{\ge}1$) \\
+$K^*{=}6,\,\alpha{=}.15$: \texttt{paper-cit.} s42 (R4) & 2 & 2 & 2 & \texttt{paperAutho\_w90} (R1) & 0.00345 & 60.00 & 60.00 & True & Resc.\ ($R_{\mathrm{pre}}{\ge}1$) \\
+$K^*{=}12,\,\alpha{=}.15$: \texttt{user-ign.} s43 (R5) & 1 & 2 & 1 & \texttt{event\_inte\_cnt} (R5) & 0.00040 & 240.00 & 80.00 & True & Curr ($R{\ge}1$) \\
+$K^*{=}12,\,\alpha{=}.15$: \texttt{user-ign.} s43 (R5) & 1 & 2 & 2 & \texttt{recenc\_events} (R4) & 0.00225 & 80.00 & 80.00 & True & Resc.\ ($R_{\mathrm{pre}}{\ge}1$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

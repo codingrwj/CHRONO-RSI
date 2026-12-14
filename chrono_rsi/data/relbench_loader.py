@@ -383,6 +383,7 @@ def _build_walk_forward_folds(
     val_mask: np.ndarray,
     num_folds: int = 5,
     target_total_blocks: int = 75,
+    label_embargo_days: int = 0,
 ) -> List[WalkForwardFold]:
     """Construct strictly expanding chronological walk-forward folds over dev_df (train + val).
 
@@ -392,7 +393,7 @@ def _build_walk_forward_folds(
     - Each fold's validation rows are partitioned into chronological mini-blocks so the
       Martingale E-Process observes T ~ 25-30 sequential blocks while preserving temporal order.
     """
-    ts_all = pd.to_datetime(dev_df["__cutoff_ts"])
+    ts_all = pd.to_datetime(dev_df["__cutoff_ts"]).astype("datetime64[ns]")
     train_indices = np.where(train_mask)[0]
     val_indices = np.where(val_mask)[0]
 
@@ -417,7 +418,11 @@ def _build_walk_forward_folds(
         for k in range(len(dedup_cuts) - 1):
             t_start = dedup_cuts[k]
             t_end = dedup_cuts[k + 1]
-            tr_idx = train_indices[ts_all.iloc[train_indices].to_numpy() < t_start]
+            if label_embargo_days > 0:
+                tr_cutoff = t_start - pd.Timedelta(days=int(label_embargo_days))
+                tr_idx = train_indices[ts_all.iloc[train_indices].to_numpy() <= tr_cutoff]
+            else:
+                tr_idx = train_indices[ts_all.iloc[train_indices].to_numpy() < t_start]
             if k == len(dedup_cuts) - 2:
                 va_idx = train_indices[
                     (ts_all.iloc[train_indices].to_numpy() >= t_start)
@@ -442,10 +447,18 @@ def _build_walk_forward_folds(
 
     # Always append the official val split as the final fold (trained strictly on official train)
     if len(val_indices) > 0 and len(train_indices) > 0:
+        if label_embargo_days > 0:
+            val_start_official = pd.Timestamp(ts_all.iloc[val_indices].min())
+            tr_val_emb = train_indices[
+                ts_all.iloc[train_indices].to_numpy() <= (val_start_official - pd.Timedelta(days=int(label_embargo_days)))
+            ]
+            tr_for_val = tr_val_emb if len(tr_val_emb) >= 50 else train_indices
+        else:
+            tr_for_val = train_indices
         folds.append(
             WalkForwardFold(
                 fold_id=len(folds),
-                train_idx=train_indices,
+                train_idx=tr_for_val,
                 val_idx=val_indices,
                 val_start_ts=str(ts_all.iloc[val_indices].min()),
                 val_end_ts=str(ts_all.iloc[val_indices].max()),
@@ -539,6 +552,7 @@ def load_relbench_task(
     max_dev_rows: Optional[int] = None,
     duckdb_threads: int = 4,
     duckdb_mem_limit: str = "16GB",
+    label_embargo_days: int = 0,
 ) -> RelBenchTaskContext:
     """Load a local RelBench dataset + task into strictly PIT-separated DuckDB contexts."""
     ds_dir = Path(dataset_dir).resolve()
@@ -554,31 +568,69 @@ def load_relbench_task(
         raise ValueError(f"Unsupported task_type for tabular entity RSI: {task_type}")
 
     entity_table = task_manifest["entity_table"]
-    entity_col = task_manifest["entity_col"]
     target_col = task_manifest["target_col"]
-    time_col = task_manifest["time_col"]
     val_ts = pd.Timestamp(ds_manifest["val_timestamp"])
     test_ts = pd.Timestamp(ds_manifest["test_timestamp"])
-    remove_cols = set(task_manifest.get("remove_columns") or [])
+    tables_meta: Dict[str, Dict[str, Any]] = {
+        k: dict(v) for k, v in ds_manifest["tables"].items()
+    }
 
-    # Load official task split parquets directly (fast local parquet loading)
+    # Parse remove_columns supporting both "table.col"/"col" strings and RelBench v2 [table, col] pairs
+    remove_cols: set[str] = set()
+    for item in (task_manifest.get("remove_columns") or []):
+        if isinstance(item, (list, tuple)) and len(item) == 2:
+            remove_cols.add(f"{item[0]}.{item[1]}")
+        else:
+            remove_cols.add(str(item))
+    # On autocomplete / external tasks, strictly mask target_col on entity_table to prevent label leakage
+    remove_cols.add(f"{entity_table}.{target_col}")
+
+    # Load official task split parquets directly (fast & works completely offline on JindoFS!)
     train_raw = pd.read_parquet(task_dir / "train.parquet")
     val_raw = pd.read_parquet(task_dir / "val.parquet")
     test_raw = pd.read_parquet(task_dir / "test.parquet")
+
+    entity_col = (
+        task_manifest.get("entity_col")
+        or tables_meta[entity_table].get("pkey")
+        or ("primary_key" if "primary_key" in train_raw.columns else None)
+    )
+    time_col = (
+        task_manifest.get("time_col")
+        or tables_meta[entity_table].get("time_col")
+        or next(
+            (c for c in train_raw.columns if c not in (entity_col, target_col)),
+            None,
+        )
+    )
+    if not entity_col or not time_col:
+        raise ValueError(
+            f"Cannot resolve entity_col ({entity_col}) or time_col ({time_col}) for {ds_name}/{task_name}"
+        )
 
     if target_col not in test_raw.columns or test_raw[target_col].isna().all():
         raise ValueError(f"Task {ds_name}/{task_name} does not have ground-truth test labels!")
 
     def _canon(df: pd.DataFrame, split: str) -> pd.DataFrame:
+        raw_t = df[target_col]
+        if task_type == "binary_classification" and (
+            raw_t.dtype == object or str(raw_t.dtype) in ("bool", "boolean", "string", "category")
+        ):
+            mapped = raw_t.astype(str).str.strip().str.lower().map(
+                {"t": 1.0, "true": 1.0, "1": 1.0, "1.0": 1.0, "yes": 1.0, "f": 0.0, "false": 0.0, "0": 0.0, "0.0": 0.0, "no": 0.0}
+            )
+            tgt_series = pd.to_numeric(mapped, errors="coerce")
+        else:
+            tgt_series = pd.to_numeric(raw_t, errors="coerce")
         out = pd.DataFrame(
             {
                 "__entity_id": df[entity_col],
                 "__cutoff_ts": pd.to_datetime(df[time_col]),
-                "__target": pd.to_numeric(df[target_col], errors="coerce"),
+                "__target": tgt_series,
                 "__split": split,
             }
         )
-        return out.dropna(subset=["__target"]).reset_index(drop=True)
+        return out.dropna(subset=["__target", "__cutoff_ts"]).reset_index(drop=True)
 
     train_c = _canon(train_raw, "train")
     val_c = _canon(val_raw, "val")
@@ -617,7 +669,6 @@ def load_relbench_task(
         except Exception:
             pass
 
-    tables_meta: Dict[str, Dict[str, Any]] = ds_manifest["tables"]
     col_info: Dict[str, Dict[str, Any]] = {}
     row_counts: Dict[str, int] = {}
 
@@ -635,21 +686,42 @@ def load_relbench_task(
             ).fetchall()
         ]
         keep_cols = [c for c in cols_in_pq if f"{tname}.{c}" not in remove_cols and c not in remove_cols]
-        col_sel = ", ".join(_quote_ident(c) for c in keep_cols)
-
-        con_full.execute(
-            f"CREATE VIEW {_quote_ident(tname)} AS SELECT {col_sel} FROM read_parquet('{pq_path.as_posix()}')"
+        synth_pk = (
+            tname == entity_table
+            and entity_col == "primary_key"
+            and "primary_key" not in cols_in_pq
         )
-        if t_time_col and t_time_col in keep_cols:
-            con_dev.execute(
-                f"CREATE VIEW {_quote_ident(tname)} AS "
-                f"SELECT {col_sel} FROM read_parquet('{pq_path.as_posix()}') "
-                f"WHERE {_quote_ident(t_time_col)} <= TIMESTAMP '{dev_max_ts.isoformat()}'"
+        col_sel = ", ".join(_quote_ident(c) for c in keep_cols)
+        if synth_pk:
+            tmeta["pkey"] = "primary_key"
+            base_select = f"(ROW_NUMBER() OVER () - 1)::BIGINT AS \"primary_key\", {col_sel}"
+            con_full.execute(
+                f"CREATE VIEW {_quote_ident(tname)} AS SELECT {base_select} FROM read_parquet('{pq_path.as_posix()}')"
             )
+            if t_time_col and t_time_col in keep_cols:
+                con_dev.execute(
+                    f"CREATE VIEW {_quote_ident(tname)} AS "
+                    f"SELECT * FROM (SELECT {base_select} FROM read_parquet('{pq_path.as_posix()}')) __s "
+                    f"WHERE {_quote_ident(t_time_col)} <= TIMESTAMP '{dev_max_ts.isoformat()}'"
+                )
+            else:
+                con_dev.execute(
+                    f"CREATE VIEW {_quote_ident(tname)} AS SELECT {base_select} FROM read_parquet('{pq_path.as_posix()}')"
+                )
         else:
-            con_dev.execute(
+            con_full.execute(
                 f"CREATE VIEW {_quote_ident(tname)} AS SELECT {col_sel} FROM read_parquet('{pq_path.as_posix()}')"
             )
+            if t_time_col and t_time_col in keep_cols:
+                con_dev.execute(
+                    f"CREATE VIEW {_quote_ident(tname)} AS "
+                    f"SELECT {col_sel} FROM read_parquet('{pq_path.as_posix()}') "
+                    f"WHERE {_quote_ident(t_time_col)} <= TIMESTAMP '{dev_max_ts.isoformat()}'"
+                )
+            else:
+                con_dev.execute(
+                    f"CREATE VIEW {_quote_ident(tname)} AS SELECT {col_sel} FROM read_parquet('{pq_path.as_posix()}')"
+                )
 
         row_counts[tname] = int(con_dev.execute(f"SELECT COUNT(*) FROM {_quote_ident(tname)}").fetchone()[0])
         num_c, cat_c, id_c, time_c, txt_c, top_v = _classify_columns(
@@ -761,7 +833,9 @@ def load_relbench_task(
         target_stats=target_stats,
     )
 
-    folds = _build_walk_forward_folds(dev_df, train_mask, val_mask, num_folds=num_folds)
+    folds = _build_walk_forward_folds(
+        dev_df, train_mask, val_mask, num_folds=num_folds, label_embargo_days=label_embargo_days
+    )
 
     entity_pk = tables_meta[entity_table].get("pkey")
     raw_dev_base = _extract_entity_base_features(

@@ -1,0 +1,42 @@
+\begin{table*}[t]
+\centering
+\caption{Per-task breakdown of the 48-run \textbf{Final-Protocol All-16 Single-Seed Snapshot} (including small-panel \texttt{rel-f1}, $N_{\mathrm{ent}}{\le}800$) under mandatory deterministic \texttt{LastKStats}/\texttt{RecencyStats} tie-breaking and exact-orbit ($P_{\mathrm{nz}}{\le}14$) $+$ fresh 64-bit OS-entropy ($P_{\mathrm{nz}}{>}14$) randomization (3 downstream seeds, $\alpha{=}0.15$). Compares prespecified 1-pass \texttt{Uniform Online e-LOND} ($\gamma_k{=}1/M_{\max}$), prespecified \texttt{Deferred Online e-BH}, and \texttt{Valid-Rand-Bonf} ($p_i^{\mathrm{rand}}{\le}\alpha/M_{\max}$) on hardware-deterministic LightGBM and CPU-CatBoost (exact 0.0000 zero-feature parity), confirming \textbf{0.0\% crashes and 0/48 pre-gate tie flags} (note 3-seed replication across all 13 warehouse tasks in Tables~\ref{tab:final_main16_primary} and~\ref{tab:app_v17_locked_3seed} establishes \texttt{Deferred e-BH} over \texttt{e-LOND} across databases).}
+\label{tab:app_v16_final_main16}
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrrrrr}
+\toprule
+\rowcolor{secbg} Domain & Task (Metric) & Raw LGB & \multicolumn{3}{c}{CRSI (Uniform e-LOND, 1-Pass)} & \multicolumn{3}{c}{\textbf{CRSI (Deferred e-BH, Def.)}} & \multicolumn{2}{c}{Valid-Rand-Bonf (Final)} & PIT Flags \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-9}\cmidrule(lr){10-11}
+ & & & LGB & CB & Feats & LGB & CB & Feats & LGB & Feats & (3 Gates) \\
+\midrule
+Sports & \texttt{driver-dnf} (AUC) & 0.5438 & \textbf{0.5438} & 0.5511 & 0 & 0.5438 & 0.5511 & 0 & 0.7591 & 1 & 0 \\
+Sports & \texttt{driver-top3} (AUC) & 0.5320 & \textbf{0.5320} & 0.5299 & 0 & 0.5320 & 0.5299 & 0 & 0.5320 & 0 & 0 \\
+Sports & \texttt{driver-position} (MAE) & 4.1527 & \textbf{3.5188} & 3.5005 & 1 & 3.4403 & 3.3554 & 2 & 3.5153 & 2 & 0 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}Social & \texttt{user-repeat} (AUC) & 0.6737 & \textbf{0.6737} & 0.7056 & 0 & 0.6737 & 0.7056 & 0 & 0.6737 & 0 & 0 \\
+\rowcolor{ourrow}Social & \texttt{user-ignore} (AUC) & 0.6309 & \textbf{0.8824} & 0.8819 & 2 & 0.8847 & 0.8804 & 3 & 0.8493 & 2 & 0 \\
+\rowcolor{ourrow}Social & \texttt{user-attendance} (MAE) & 0.2636 & \textbf{0.2582} & 0.2569 & 1 & 0.2618 & 0.2619 & 3 & 0.2582 & 1 & 0 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}Clinical & \texttt{study-outcome} (AUC) & 0.7084 & \textbf{0.7084} & 0.7087 & 0 & 0.7084 & 0.7087 & 0 & 0.7067 & 1 & 0 \\
+\rowcolor{ourrow}Clinical & \texttt{study-adverse} (MAE) & 44.1545 & \textbf{43.7543} & 43.5263 & 2 & 43.7673 & 43.7903 & 2 & 43.1323 & 1 & 0 \\
+\rowcolor{ourrow}Clinical & \texttt{site-success} (MAE) & 0.4622 & \textbf{0.3729} & 0.4087 & 3 & 0.4622 & 0.4620 & 0 & 0.4565 & 3 & 0 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}E-Comm & \texttt{user-churn} (AUC) & 0.5481 & \textbf{0.6828} & 0.6830 & 4 & 0.6904 & 0.6907 & 8 & 0.6857 & 7 & 0 \\
+\rowcolor{ourrow}E-Comm & \texttt{item-sales} (MAE) & 0.0759 & \textbf{0.0358} & 0.0357 & 9 & 0.0356 & 0.0362 & 12 & 0.0355 & 8 & 0 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}Academic & \texttt{paper-citation} (AUC) & 0.5258 & \textbf{0.8079} & 0.8085 & 7 & 0.8117 & 0.8119 & 10 & 0.8143 & 8 & 0 \\
+\rowcolor{ourrow}Academic & \texttt{author-publication} (MAE) & 0.5769 & \textbf{0.4889} & 0.5045 & 3 & 0.4929 & 0.4959 & 4 & 0.4923 & 4 & 0 \\
+\arrayrulecolor{black!15}\midrule\arrayrulecolor{black}
+\rowcolor{ourrow}Q\&A & \texttt{user-engagement} (AUC) & 0.6151 & \textbf{0.8907} & 0.8887 & 3 & 0.8926 & 0.8907 & 4 & 0.8923 & 4 & 0 \\
+\rowcolor{ourrow}Q\&A & \texttt{user-badge} (AUC) & 0.5907 & \textbf{0.8414} & 0.8393 & 4 & 0.8385 & 0.8357 & 7 & 0.8413 & 5 & 0 \\
+\rowcolor{ourrow}Q\&A & \texttt{post-votes} (MAE) & 0.0679 & \textbf{0.0652} & 0.0649 & 6 & 0.0645 & 0.0641 & 5 & 0.0647 & 4 & 0 \\
+\midrule
+\multicolumn{3}{l}{\textbf{Warehouse Tasks ($N_{\mathrm{ent}}\ge 1$K, 13, \%)}} & \textbf{+29.60\%} & \textbf{+28.75\%} & 3.38 & +28.26\% & +27.94\% & 4.46 & +27.80\% & 3.69 & 0 \\
+\multicolumn{3}{l}{\textbf{All 16 Tasks Mean Gain (\%)}} & \textbf{+25.00\%} & \textbf{+24.35\%} & 2.81 & +24.04\% & +23.91\% & 3.75 & +26.49\% & 3.19 & 0 cr. \\
+\multicolumn{3}{l}{Non-Loss / 16 (0-Feat Abstained) \& Mean Runtime} & \multicolumn{3}{c}{16/16 (4 abs.), 175.4s} & \multicolumn{3}{c}{16/16 (5 abs.), 179.7s} & \multicolumn{2}{c}{15/16 (2 abs.), 178.0s} & 0.0\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

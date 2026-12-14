@@ -1,0 +1,39 @@
+\begin{table*}[t]
+\centering
+\caption{Complete safety audit for all \textbf{7 RelBench regression tasks} (Huber probe, 35 Pure All-Null + 140 Hard-Null trials) plus \texttt{study-outcome} (10 Pure All-Null + 20 Hard-Null trials; total 270 Pure + 800 Hard-Null runs = 1,070), alongside full empirical tail CDF $\Pr(p_i^{\mathrm{rand}}{\le}u)$ across all 6,600 hard-null candidates per 2$\times$2 cell ($\alpha{=}15\%$).}
+\label{tab:app_reg_huber}
+\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{0.96}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+\rowcolor{secbg}\multicolumn{10}{l}{\textbf{(a) Pure All-Null FWER Across All 7 Regression Tasks (Huber, 5 Seeds/Task) \& \texttt{study-outcome} (10 Seeds; 270 Runs Total)}} \\
+Gate & \texttt{pos.} & \texttt{attend.} & \texttt{adverse} & \texttt{site} & \texttt{sales} & \texttt{author} & \texttt{votes} & Reg-7 Overall [CI] & \texttt{outcome} [CI] \\
+\midrule
+WF-Greedy & 80\% & 60\% & 100\% & 100\% & 80\% & 0\% & 0\% & \alertcell{60.0\% [43.6,74.4]} & \alertcell{90\% [60,98.2]} \\
+Batch BH (Orth-Swap) & 0\% & 0\% & 0\% & 0\% & 0\% & 0\% & 20\% & 2.9\% [0.5,14.5] & 10\% [2,40.4] \\
+Online e-LOND & 0\% & 0\% & 0\% & 0\% & 0\% & 0\% & 0\% & 0.0\% [0.0,9.9] & 0\% [0,27.8] \\
+Valid-Rand-Bonf & 0\% & 0\% & 0\% & 0\% & 0\% & 0\% & 20\% & 2.9\% [0.5,14.5] & 10\% [2,40.4] \\
+\rowcolor{ourrow}CHRONO-RSI-Bet & 0\% & 0\% & 0\% & 0\% & 0\% & 0\% & 0\% & \safecell{0.0\% [0.0,9.9]} & \safecell{0\% [0,27.8]} \\
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Ours)} & 0\% & 0\% & 0\% & 0\% & 0\% & 0\% & 0\% & \safecell{0.0\% [0.0,9.9]} & \safecell{0\% [0,27.8]} \\
+\midrule
+\rowcolor{secbg}\multicolumn{10}{l}{\textbf{(b) Regression Huber + \texttt{study-outcome} 4-Family Hard-Null Factorial (700 Reg-7 + 100 \texttt{study-outcome} = 800 Runs Total)}} \\
+Probe \& Gate Variant & \multicolumn{2}{c}{Orth / Match} & \multicolumn{1}{c}{Linear} & \multicolumn{1}{c}{Nonlin.} & \multicolumn{1}{c}{Shared} & \multicolumn{1}{c}{Time-Het.} & \multicolumn{2}{c}{Reg-7 Overall [95\% CI]} & \multicolumn{1}{c}{\texttt{outcome} (20t)} \\
+\midrule
+Cal-eBH (Neither) & \multicolumn{2}{c}{No / No} & 25.7\% (9/35) & 25.7\% (9/35) & 5.7\% (2/35) & 2.9\% (1/35) & \multicolumn{2}{c}{15.0\% [10.0,21.8]} & 5.0\% (1/20) \\
+Cal-eBH (Orth-Only) & \multicolumn{2}{c}{Yes / No} & 0.0\% (0/35) & 14.3\% (5/35) & 0.0\% (0/35) & 5.7\% (2/35) & \multicolumn{2}{c}{5.0\% [2.4,10.0]} & 0.0\% (0/20) \\
+Cal-eBH (Match-Only) & \multicolumn{2}{c}{No / Yes} & 20.0\% (7/35) & 20.0\% (7/35) & 2.9\% (1/35) & 8.6\% (3/35) & \multicolumn{2}{c}{12.9\% [8.3,19.4]} & 5.0\% (1/20) \\
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Orth+Match)} & \multicolumn{2}{c}{Yes / Yes} & \safecell{0.0\% (0/35)} & \safecell{0.0\% (0/35)} & \safecell{0.0\% (0/35)} & 2.9\% (1/35) & \multicolumn{2}{c}{\safecell{0.7\% [0.1,3.9]}} & 5.0\% (1/20) \\
+Valid-Rand-Bonf (Orth+Match) & \multicolumn{2}{c}{Yes / Yes} & 2.9\% (1/35) & 8.6\% (3/35) & 8.6\% (3/35) & 8.6\% (3/35) & \multicolumn{2}{c}{7.1\% [3.9,12.6]} & 15.0\% (3/20) \\
+\midrule
+\rowcolor{secbg}\multicolumn{10}{l}{\textbf{(c) Full Empirical Candidate Tail CDF $\Pr(p_i^{\mathrm{rand}}{\le}u)$ on 6 Hard-Null Families ($N{=}6{,}600$ Nulls/Cell; Pooled \& Task-Clustered $N{=}8$ 95\% CI)}} \\
+Probe Variant (2$\times$2 Stream) & \multicolumn{2}{c}{Orth / Match} & $N$ Nulls & \multicolumn{1}{c}{$u{=}0.001$ [CI]} & \multicolumn{1}{c}{$u{=}0.005$ [CI]} & \multicolumn{1}{c}{$u{=}0.01$ [CI]} & \multicolumn{1}{c}{$u{=}0.05$ [CI]} & \multicolumn{1}{c}{$u{=}0.10$ [CI]} & Tail Ratio \\
+\midrule
+Cal-eBH (Neither) & \multicolumn{2}{c}{No / No} & 6,600 & 0.41\% {\scriptsize [0.09,0.65]} & 1.65\% {\scriptsize [0.47,2.41]} & \warncell{2.65\% {\scriptsize [1.06,3.83]}} & 8.03\% {\scriptsize [4.86,10.38]} & 13.38\% {\scriptsize [9.56,16.19]} & 4.09$\times$ \\
+Cal-eBH (Orth-Only) & \multicolumn{2}{c}{Yes / No} & 6,600 & 0.06\% {\scriptsize [0.01,0.09]} & 0.55\% {\scriptsize [0.43,0.69]} & 0.98\% {\scriptsize [0.94,1.30]} & 5.33\% {\scriptsize [4.87,6.11]} & 10.35\% {\scriptsize [9.55,11.55]} & 0.61$\times$ \\
+Cal-eBH (Match-Only) & \multicolumn{2}{c}{No / Yes} & 6,600 & 0.11\% {\scriptsize [0.01,0.20]} & 0.48\% {\scriptsize [0.35,0.67]} & 1.09\% {\scriptsize [0.73,1.26]} & 5.50\% {\scriptsize [4.76,6.10]} & 11.02\% {\scriptsize [9.37,12.05]} & 1.06$\times$ \\
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Orth+Match)} & \multicolumn{2}{c}{Yes / Yes} & 6,600 & \safecell{0.06\% {\scriptsize [0.00,0.10]}} & 0.56\% {\scriptsize [0.29,0.71]} & 0.97\% {\scriptsize [0.54,1.20]} & 5.26\% {\scriptsize [4.50,5.47]} & 10.85\% {\scriptsize [9.13,11.23]} & 0.61$\times$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

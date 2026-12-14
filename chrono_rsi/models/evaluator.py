@@ -150,6 +150,7 @@ class WalkForwardResult:
         pair_seed: int = 42,
         match_base_margin: bool = True,
         use_exact_abs_env: bool = True,
+        exact_ts_match: bool = False,
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, List[float], float, Optional[float]]:
         """Exact Paired-Swap Frozen-Base Comparison over Prognostic-Matched Disjoint Pairs (Lemma 1 & Theorem 1 v10).
 
@@ -221,7 +222,12 @@ class WalkForwardResult:
         fid_cat = np.concatenate(fid_parts)
 
         pairs, _ = build_f0_entity_pairs(
-            e_cat, t_cat, fid_cat, seed=pair_seed, z_base=zb_cat if match_base_margin else None
+            e_cat,
+            t_cat,
+            fid_cat,
+            seed=pair_seed,
+            z_base=zb_cat if match_base_margin else None,
+            exact_ts_match=exact_ts_match,
         )
         d_pairs, m_pairs, fold_means = compute_paired_swap_diffs_and_envelopes(
             y_cat, zb_cat, u_cat, dlt_cat, pairs, task_type=ctx.task_type, fold_ids=fid_cat

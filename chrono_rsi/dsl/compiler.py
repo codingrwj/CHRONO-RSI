@@ -541,6 +541,42 @@ class PITCombinatorCompiler:
         """
         return cte_sql, target_alias, eff_ts
 
+    def _tie_break_order_cols(
+        self, path: JoinPath, target_alias: str
+    ) -> Tuple[List[str], List[str]]:
+        """Deterministic secondary ordering columns for window functions (LastKStats, RecencyStats).
+
+        Guarantees that equal-timestamp records sort identically across arbitrary physical
+        truncations D_{<= t_c}, row shuffles, and DuckDB thread schedules, making every
+        compiled operator a strictly deterministic pure function of the historical prefix.
+        """
+        extra_select: List[str] = []
+        order_aliases: List[str] = []
+        tgt_info = self.schema.tables.get(path.target_table, {})
+        tgt_pk = tgt_info.get("pkey")
+        if tgt_pk:
+            extra_select.append(f"{target_alias}.{_q(tgt_pk)} AS __tie_pk")
+            order_aliases.append("__tie_pk")
+        else:
+            cand_cols = sorted(
+                set(path.id_cols + path.numeric_cols + path.categorical_cols)
+            )[:8]
+            if cand_cols:
+                parts = [
+                    f"COALESCE(CAST({target_alias}.{_q(c)} AS VARCHAR), '')"
+                    for c in cand_cols
+                ]
+                expr = parts[0] if len(parts) == 1 else f"CONCAT_WS('|', {', '.join(parts)})"
+                extra_select.append(f"{expr} AS __tie_key")
+                order_aliases.append("__tie_key")
+        if path.num_hops == 2:
+            h0_tbl = path.hops[0].to_table
+            h0_pk = self.schema.tables.get(h0_tbl, {}).get("pkey")
+            if h0_pk:
+                extra_select.append(f"t0.{_q(h0_pk)} AS __tie_h0_pk")
+                order_aliases.append("__tie_h0_pk")
+        return extra_select, order_aliases
+
     def compile_sql(self, spec: CombinatorSpec, anchor_table: str = "__anchor_dev") -> str:
         """Compile a validated non-Composite CombinatorSpec into a PIT-safe DuckDB SQL query.
 
@@ -813,7 +849,13 @@ class PITCombinatorCompiler:
             elif spec.agg == "event_rate":
                 agg_body = "SELECT __row_id, (COUNT(*)::DOUBLE / (MAX(__age_days) - MIN(__age_days) + 1.0))::DOUBLE AS __feat FROM __pit_rows GROUP BY __row_id"
             else:
-                # Inter-arrival statistics via LAG window function
+                # Inter-arrival statistics via LAG window function (strict deterministic tie-breaking)
+                tie_sel, tie_ord = self._tie_break_order_cols(path, target_alias)
+                cte, _, _ = self._build_pit_joined_cte(
+                    anchor_table, path, spec.window_days, filter_pred=spec.filter_pred,
+                    extra_cols=tie_sel if tie_sel else None,
+                )
+                order_clause = ", ".join(["__ev_ts ASC"] + [f"{c} ASC NULLS LAST" for c in tie_ord])
                 stat_expr = {
                     "inter_arrival_mean": "AVG(__gap)",
                     "inter_arrival_std": "STDDEV_SAMP(__gap)",
@@ -823,7 +865,7 @@ class PITCombinatorCompiler:
                 {cte},
                 __gaps AS (
                     SELECT __row_id,
-                           EXTRACT(EPOCH FROM (__ev_ts - LAG(__ev_ts) OVER (PARTITION BY __row_id ORDER BY __ev_ts))) / 86400.0 AS __gap
+                           EXTRACT(EPOCH FROM (__ev_ts - LAG(__ev_ts) OVER (PARTITION BY __row_id ORDER BY {order_clause}))) / 86400.0 AS __gap
                     FROM __pit_rows
                 ),
                 __agg AS (
@@ -872,9 +914,13 @@ class PITCombinatorCompiler:
         if spec.op == "LastKStats":
             k = int(spec.last_k or 5)
             cap_k = max(k * 2, 4) if spec.agg == "trend_last_vs_prev" else k
+            tie_sel, tie_ord = self._tie_break_order_cols(path, target_alias)
             cte, _, _ = self._build_pit_joined_cte(
                 anchor_table, path, spec.window_days, filter_pred=spec.filter_pred,
-                extra_cols=[f"{val_expr} AS __v"],
+                extra_cols=[f"{val_expr} AS __v"] + tie_sel,
+            )
+            order_clause = ", ".join(
+                ["__ev_ts DESC"] + [f"{c} DESC NULLS LAST" for c in tie_ord] + ["__v DESC NULLS LAST"]
             )
             if spec.agg == "trend_last_vs_prev":
                 agg_expr = (
@@ -892,7 +938,7 @@ class PITCombinatorCompiler:
             {cte},
             __ranked AS (
                 SELECT __row_id, __v,
-                       ROW_NUMBER() OVER (PARTITION BY __row_id ORDER BY __ev_ts DESC) AS __rn
+                       ROW_NUMBER() OVER (PARTITION BY __row_id ORDER BY {order_clause}) AS __rn
                 FROM __pit_rows
                 WHERE __v IS NOT NULL
             ),

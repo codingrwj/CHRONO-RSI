@@ -30,7 +30,7 @@ class LLMClient:
         max_tokens: int = 2400,
     ):
         self.model = model
-        self.api_key = api_key or os.environ.get("OPENAI_API_KEY", "")
+        self.api_key = api_key or os.environ.get("OPENAI_API_KEY", "") or os.environ.get("DASHSCOPE_API_KEY", "")
         if not self.api_key:
             raise ValueError("OPENAI_API_KEY must be set via argument or environment variable.")
         self.base_url = base_url or os.environ.get("OPENAI_BASE_URL", DEFAULT_BASE_URL)
@@ -158,3 +158,7 @@ def extract_json(text: str) -> Any:
             except Exception:
                 pass
     raise ValueError(f"Could not parse JSON from LLM output: {text[:400]}")
+
+
+# Backward-compatible alias
+BailianLLMClient = LLMClient

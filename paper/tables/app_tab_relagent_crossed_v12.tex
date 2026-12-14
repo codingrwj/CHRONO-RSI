@@ -1,0 +1,38 @@
+\begin{table*}[t]
+\centering
+\caption{\textbf{Corrected Live 16-Task Crossed Generator $\times$ Gate Comparison}: \texttt{RelAgent-SQL} (iterative DuckDB SQL with explicit PIT anti-leakage instructions $+$ 1-shot SQL self-repair at matched budget $M_{\max}$) evaluated under (i)~physically verified \texttt{Val-Filter} (18.1\% crashes, 4/119 [3.4\%; 4/120 = 3.3\%] genuine leaks $+$ 1 OOM, +29.90\% phys.-clean WH-13), (ii)~\textbf{corrected live \texttt{RelAgent-SQL + Def.\ e-BH*}} and (iii)~\textbf{corrected live \texttt{RelAgent-SQL + MatchBonf*}} re-run end-to-end across all 16 tasks using our fixed exposed-cohort 2-cutoff physical-truncation PIT pre-gate screen (0 lookback-regex or PK-perturbation false alarms; independent 3-cutoff physical snapshot verification on 100\% of surviving admissions confirms \textbf{0/159} and \textbf{0/135} leaks), and (iv)~\textsc{CHRONO-RSI} typed PIT compiler (\textbf{0.0\% crashes}, 0/1,326 physical snapshots). Fixing the pre-gate screening defect rescues \texttt{RelAgent+Def.\ e-BH*} on \texttt{author-publication} (0.5479$\to$0.4555) and \texttt{user-churn} (0.6340$\to$0.6787), lifting WH-13 from the impaired +21.79\% to \textbf{+23.16\%} (\texttt{MatchBonf*}: \textbf{+24.48\%}, Mean-4 +23.36\%), yet free-form SQL still incurs 16.7--17.4\% execution crashes and misses high-signal typed temporal abstractions on \texttt{user-ignore} (0.6309 vs.\ 0.8252 locked \texttt{MatchBonf*} / 0.8865 v10 Cold).}
+\label{tab:app_relagent_crossed}
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{0.92}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrrrrrrrrrr>{\columncolor{ourrow}}r>{\columncolor{ourrow}}r}
+\toprule
+& & & \multicolumn{4}{c}{\textbf{RelAgent (Val-Filter, Phys.)}} & \multicolumn{5}{c}{\textbf{RelAgent + Def.\ e-BH* (Live Fixed)}} & \multicolumn{4}{c}{\textbf{RelAgent + MatchBonf* (Live Fixed)}} & \multicolumn{2}{c}{\textbf{CHRONO-RSI}} \\
+\cmidrule(lr){4-7}\cmidrule(lr){8-12}\cmidrule(lr){13-16}\cmidrule(lr){17-18}
+Domain & Task (Met) & Raw & Ex/Pr & Ad(Lk) & PhysCln & s & Ex/Pr & PIT & Ad(Lk) & LGB & s & Ex/Pr & PIT & Ad(Lk) & LGB & Cold & Match* \\
+\midrule
+Sports & \texttt{driver-dnf} (AUC) & 0.5438 & 18/20 & 3(0) & 0.7926 & 160 & 19/24 & 1 & 0(0) & 0.5438 & 167 & 19/24 & 1 & 0(0) & 0.5438 & 0.5438 & 0.5438 \\
+Sports & \texttt{driver-top3} (AUC) & 0.5320 & 4/4 & 3(0) & 0.9104 & 24 & 4/4 & 0 & 0(0) & 0.5320 & 25 & 4/4 & 0 & 0(0) & 0.5320 & 0.5320 & 0.5320 \\
+Sports & \texttt{driver-position} (MAE) & 4.1527 & 18/18 & 8(1) & 2.9859 & 608 & 18/18 & 1 & 2(0) & 3.3864 & 114 & 17/18 & 0 & 1(0) & 3.4090 & 3.5188 & 3.5188 \\
+Social & \texttt{user-repeat} (AUC) & 0.6737 & 11/12 & 4(0) & 0.6952 & 380 & 9/12 & 0 & 0(0) & 0.6737 & 88 & 9/12 & 0 & 0(0) & 0.6737 & 0.6737 & 0.6924 \\
+Social & \texttt{user-ignore} (AUC) & 0.6309 & 36/36 & 8(2) & 0.8537 & 560 & 33/36 & 1 & 0(0) & 0.6309 & 185 & 33/36 & 1 & 0(0) & 0.6309 & 0.8865 & 0.8252 \\
+Social & \texttt{user-attendance} (MAE) & 0.2636 & 29/36 & 7(0) & 0.2615 & 382 & 31/36 & 0 & 0(0) & 0.2636 & 206 & 31/36 & 0 & 0(0) & 0.2636 & 0.2614 & 0.2565 \\
+Clinical & \texttt{study-outcome} (AUC) & 0.7084 & 13/24 & 1(0) & 0.7052 & 242 & 9/24 & 0 & 0(0) & 0.7084 & 135 & 9/24 & 0 & 0(0) & 0.7084 & 0.7084 & 0.7084 \\
+Clinical & \texttt{study-adverse} (MAE) & 44.1545 & 8/36 & 1(0) & 44.6482 & 385 & 17/36 & 0 & 1(0) & 44.1976 & 333 & 17/36 & 0 & 1(0) & 44.1976 & 42.2997 & 42.9398 \\
+Clinical & \texttt{site-success} (MAE) & 0.4622 & 31/36 & 11(0) & 0.3892 & 508 & 32/36 & 1 & 4(0) & 0.4068 & 247 & 30/36 & 0 & 5(0) & 0.3676 & 0.4268 & 0.4221 \\
+E-Comm & \texttt{user-churn} (AUC) & 0.5481 & 32/36 & 16(0) & 0.6854 & 143 & 35/36 & 0 & 5(0) & 0.6787 & 311 & 35/36 & 0 & 4(0) & 0.6791 & 0.6860 & 0.6803 \\
+E-Comm & \texttt{item-sales} (MAE) & 0.0759 & 35/36 & 7(0) & 0.0357 & 334 & 35/36 & 3 & 7(0) & 0.0356 & 488 & 36/36 & 0 & 8(0) & 0.0359 & 0.0361 & 0.0361 \\
+Academic & \texttt{paper-citation} (AUC) & 0.5258 & 32/36 & 9(2) & 0.8205 & 495 & 28/36 & 6 & 8(0) & 0.7495 & 984 & 30/36 & 7 & 8(0) & 0.8156 & 0.8019 & 0.8085 \\
+Academic & \texttt{author-publication} (MAE) & 0.5769 & 35/36 & 11(0) & 0.4622 & 428 & 35/36 & 4 & 8(0) & 0.4555 & 465 & 33/36 & 3 & 5(0) & 0.4783 & 0.4899 & 0.4984 \\
+Q\&A & \texttt{user-engagement} (AUC) & 0.6151 & 30/36 & 15(0) & 0.8939 & 488 & 31/36 & 0 & 5(0) & 0.8869 & 438 & 34/36 & 1 & 4(0) & 0.8890 & 0.8898 & 0.8890 \\
+Q\&A & \texttt{user-badge} (AUC) & 0.5907 & 29/36 & 10(0) & 0.8598 & 558 & 30/36 & 1 & 7(0) & 0.8586 & 327 & 30/36 & 0 & 4(0) & 0.8508 & 0.8393 & 0.8458 \\
+Q\&A & \texttt{post-votes} (MAE) & 0.0679 & 27/36 & 6(0) & 0.0652 & 1119 & 29/36 & 0 & 6(0) & 0.0659 & 385 & 31/36 & 0 & 5(0) & 0.0657 & 0.0636 & 0.0647 \\
+\midrule
+\multicolumn{3}{l}{\textbf{Totals / WH-13 Gain (13 Warehouse Tasks)}} & 388/474 & 120(4+1O) & \textbf{+29.90\%} & 426 & 395/478 & 18 & 53(0) & \textbf{+23.16\%} & 306 & 398/478 & 13 & 45(0) & \textbf{+24.48\%} & \textbf{+28.97\%} & \textbf{+28.12\%} \\
+\rowcolor{ourrow}\multicolumn{3}{l}{\textbf{All-16 Gain / Crash Rate / 3-Cut Phys.\ Snaps}} & 18.1\% & 4/357$^*$ & +34.52\% & 1.0$\times$ & 17.4\% & 0 rxFP & 0/159 & +19.97\% & 306s & 16.7\% & 0 rxFP & 0/135 & +21.01\% & +24.49\% & 0/1,326 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize $^*$On \texttt{Val-Filter}, 119/120 admissions completed 3-cutoff physical snapshots (357 checks, 4 leaks) and 1 correlated subquery OOM'd (>16.3\,GiB on \texttt{driver-position}). For corrected live \texttt{RelAgent+Def.\ e-BH*} / \texttt{MatchBonf*}, every single surviving admission completed all 3 independent physical cutoffs with 0 errors (53 adm / 159 checks, $\max\text{rel} \le 1.31{\times}10^{-14}$; 45 adm / 135 checks, $\max\text{rel} \le 2.25{\times}10^{-14}$). Column \texttt{Match*} lists locked 3-seed \texttt{MatchBonf*} on WH-13 (v10 Cold on \texttt{rel-f1} small-entity abstentions; Table~\ref{tab:app_v16_final_main16}).}
+\end{table*}

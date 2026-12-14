@@ -187,29 +187,37 @@ class CounterfactualLeakageAuditor:
                 select_fut_mut.append(qc)
                 select_fut_ins.append(qc)
 
-        # Deterministic 50% deletion & 20% synthetic insertion strictly on future rows (`ts > mid_ts`)
+        # Deterministic 50% deletion & 20% synthetic insertion strictly on future rows (`ts > mid_ts`).
+        # Using a lazy TEMP VIEW over the base catalog avoids materializing multi-GB unused text columns
+        # while preserving 100% identical 3-way counterfactual query semantics (columnar projection pushdown).
+        base_db_row = con_full.execute("SELECT current_database()").fetchone()
+        base_db = str(base_db_row[0]) if base_db_row and base_db_row[0] else "memory"
+        base_ref = f"{_q(base_db)}.main.{q_tbl}"
+        used_temp_view = False
         try:
             con_full.execute(
                 f"""
-                CREATE OR REPLACE TEMP TABLE {q_tbl} AS
-                SELECT {', '.join(select_past)} FROM main.{q_tbl} WHERE {q_ts} <= TIMESTAMP '{mid_ts}'
+                CREATE OR REPLACE TEMP VIEW {q_tbl} AS
+                SELECT {', '.join(select_past)} FROM {base_ref} WHERE {q_ts} <= TIMESTAMP '{mid_ts}'
                 UNION ALL
                 SELECT {', '.join(select_fut_mut)} FROM (
-                    SELECT *, ROW_NUMBER() OVER () AS __aud_rn FROM main.{q_tbl} WHERE {q_ts} > TIMESTAMP '{mid_ts}'
+                    SELECT *, ROW_NUMBER() OVER () AS __aud_rn FROM {base_ref} WHERE {q_ts} > TIMESTAMP '{mid_ts}'
                 ) WHERE (__aud_rn % 2) = 0
                 UNION ALL
                 SELECT {', '.join(select_fut_ins)} FROM (
-                    SELECT *, ROW_NUMBER() OVER () AS __aud_rn FROM main.{q_tbl} WHERE {q_ts} > TIMESTAMP '{mid_ts}'
+                    SELECT *, ROW_NUMBER() OVER () AS __aud_rn FROM {base_ref} WHERE {q_ts} > TIMESTAMP '{mid_ts}'
                 ) WHERE (__aud_rn % 5) = 1
                 """
             )
+            used_temp_view = True
             audit_mode = "3way_structural(val+text+ts_shift+del50+ins20)"
         except Exception:
             # Safe fallback if a table has an exotic column type incompatible with CAST(-999999.0 AS type)
             con_full.execute(
-                f"CREATE OR REPLACE TEMP TABLE {q_tbl} AS "
-                f"SELECT {', '.join(select_past)} FROM main.{q_tbl} WHERE {q_ts} <= TIMESTAMP '{mid_ts}'"
+                f"CREATE OR REPLACE TEMP VIEW {q_tbl} AS "
+                f"SELECT {', '.join(select_past)} FROM {base_ref} WHERE {q_ts} <= TIMESTAMP '{mid_ts}'"
             )
+            used_temp_view = True
             audit_mode = "future_drop_fallback"
         # For TextSemantic, RE-FIT the ENTIRE TF-IDF + SVD preprocessing pipeline FROM SCRATCH
         # on the shadowed corrupted table so counterfactual auditing verifies end-to-end per-anchor PIT!
@@ -228,6 +236,8 @@ class CounterfactualLeakageAuditor:
                 con_full.execute(f"DROP TABLE IF EXISTS temp.main.{shadowed_sem}")
             if shadowed_ckpt is not None:
                 con_full.execute(f"DROP TABLE IF EXISTS temp.main.{shadowed_ckpt}")
+            if used_temp_view:
+                con_full.execute(f"DROP VIEW IF EXISTS temp.main.{q_tbl}")
             con_full.execute(f"DROP TABLE IF EXISTS temp.main.{q_tbl}")
             con_full.execute(f"DROP TABLE IF EXISTS {audit_anchor}")
 

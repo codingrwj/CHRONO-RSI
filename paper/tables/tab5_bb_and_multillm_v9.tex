@@ -2,7 +2,7 @@
 \centering
 \begin{minipage}[t]{0.485\textwidth}
 \centering
-\caption{Cross-backbone transferability across four model families (3 downstream seeds each; All-16 per-family, All-16 Mean-4, and Warehouse-13 Mean-4; unified v10 CPU CatBoost).}
+\caption{Cross-backbone transferability across four model families (3 downstream seeds each; All-16 per-family, All-16 Mean-4, and Warehouse-13 Mean-4; unified v10 CPU CatBoost). \colorbox{bestbg}{\textbf{Best}} and \colorbox{secondbg}{\underline{2nd}} are shaded among PIT-safe gated/static methods (excluding ungated \texttt{CAAFE-Greedy} and leaky \texttt{FreeForm-SQL*}).}
 \label{tab:cross_backbone_v7}
 \setlength{\tabcolsep}{2.2pt}
 \renewcommand{\arraystretch}{1.03}
@@ -21,8 +21,8 @@ Valid-Rand-Bonf & 2.8 & \best{+27.78} & \second{+27.85} & \best{+27.32} & +21.39
 CRSI-NoMDL & 3.3 & +25.35 & +25.09 & +24.14 & +19.45 & +23.51 & +26.33 \\
 \midrule
 \rowcolor{ourrow}CHRONO-RSI-Bet & 2.5 & +23.87 & +23.44 & +23.35 & +18.25 & +22.23 & \best{+27.36} \\
-\rowcolor{ourrow}\textbf{CHRONO-RSI (Cold)} & 3.5 & +24.49 & +24.57 & +24.17 & +19.04 & +23.07 & +27.10 \\
-\rowcolor{ourrow}\textbf{CHRONO-RSI (Meta)} & 3.9 & +24.10 & +24.31 & +23.93 & +18.84 & +22.80 & \second{+27.31} \\
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Cold)} & 3.5 & +24.49 & +24.57 & +24.17 & +19.04 & +23.07 & \second{+27.10} \\
+\rowcolor{ourrow}\textbf{CHRONO-RSI (Meta)} & 4.1 & +24.40 & +23.96 & +23.89 & +20.52 & +23.19 & +26.43 \\
 \bottomrule
 \end{tabular}%
 }
@@ -46,7 +46,7 @@ Qwen3.8-Max & \second{0.8869} & 0.6701 & 0.8000 & 0.8934 & 0.8126 \\
 DeepSeek-V4-Pro & \best{0.8895} & 0.6717 & \best{0.8234} & \second{0.8939} & \best{0.8196} \\
 GLM-5.4 & 0.8656 & \best{0.6869} & \second{0.8212} & \best{0.8941} & \second{0.8169} \\
 \midrule
-\rowcolor{secbg}\multicolumn{6}{l}{\textbf{(b) True Full-Search 3-Seed Stability (v10 Default, Seeds 42 / 43 / 44)}} \\
+\rowcolor{secbg}\multicolumn{6}{l}{\textbf{(b) True Full-Search 3-Seed Stability (v10 Prespecified Def.\ e-BH, Seeds 42 / 43 / 44)}} \\
 Task (Metric) & Seed 42 & Seed 43 & Seed 44 & Raw & Mean$\pm$Std \\
 \midrule
 \texttt{user-ignore} (AUC) & 0.8865 & 0.8790 & 0.8290 & 0.6309 & \safecell{0.8648$\pm$0.0255} \\
