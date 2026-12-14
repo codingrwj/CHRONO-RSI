@@ -1,0 +1,45 @@
+\begin{table*}[t]
+\centering
+\caption{\textbf{V42 Generalization \& Causal Attribution Audits under Final Frozen \texttt{Exact-TS MatchBonf* (Full)}}: \textbf{(a)} Cross-vendor overseas frontier LLM panel (OpenAI \texttt{gpt-5.4}, Anthropic \texttt{claude-sonnet-4-6}, Google \texttt{gemini-3.1-pro-preview}) vs.\ domestic \texttt{qwen3.7-plus} and 0-LLM \texttt{FullRnd*} across all 6 pre-registered Tier-6 prospective external schemas (3 Cls $+$ 3 Reg, 10.61M rows, 3 seeds: 108 fresh overseas runs [54 utility $+$ 54 V41 entity+day correlated nulls] plus 18 per-DB/model 3-cut PIT audits); \textbf{(b)} Final-policy 16-DB prospective \texttt{NoFeedback} causal ablation (48 live runs, 0/1,302 crashes, 0/192 3-cut PIT across 64 features); \textbf{(c)} Exact finite-pair resolution floor audit across all 1,162 evaluated prospective candidate slots (16 DBs $\times$ 3 seeds).}
+\label{tab:app_v42_overseas_and_nofb}
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{0.86}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\toprule
+\rowcolor{secbg}\multicolumn{11}{l}{\textbf{(a) Cross-Vendor Frontier LLM Panel on Complete Pre-Registered Tier-6 Prospective Suite (6 DBs $\times$ 3 Seeds, Final Frozen \texttt{Exact-TS MatchBonf* [Full]})}} \\
+Proposer Model (Vendor) & All-6 LGB & All-6 CB & Ex-Pod 5-DB LGB/CB & Feats & 4t Srv Med [NZ] & Disc.\ (s) & Util Crash & Null Crash & 3-Cut PIT (Feats) & V41 Corr-Null (/18r; /6 DB) \\
+\midrule
+\texttt{Exact-TS FullRnd*} (0-LLM, Full) & +35.42 & +35.24 & +38.56 / +38.84 & 2.56 & 118.3 [149.4] & 155.0 & \safecell{0/569} & \safecell{0/570} & \safecell{0/93 (31f)} & \safecell{0/18 (0.0\%); 0/6} \\
+\rowcolor{ourrow}\textbf{\texttt{gpt-5.4} (OpenAI)} & \textbf{+39.85} & \textbf{+40.10} & \textbf{+47.82 / +48.12} & 3.72 & \textbf{29.0 [32.9]} & \textbf{132.6} & \safecell{0/534} & \safecell{0/529} & \safecell{0/138 (46f)} & \safecell{\textbf{0/18 (0.0\%)}; 0/6} \\
+\rowcolor{ourrow}\textbf{\texttt{gemini-3.1-pro} (Google)} & \textbf{+40.57} & \textbf{+40.92} & \textbf{+48.69 / +49.10} & 3.94 & \textbf{38.3 [53.5]} & 516.9 & \safecell{0/536} & \safecell{0/511} & \safecell{0/156 (52f)} & \safecell{1/18 (5.6\%); 1/6} \\
+\rowcolor{ourrow}\textbf{\texttt{claude-sonnet-4-6} (Anthropic)} & \textbf{+41.78} & \textbf{+41.84} & \textbf{+50.14 / +50.20} & 3.83 & \textbf{53.6 [61.5]} & 352.6 & \safecell{0/523} & \safecell{0/533} & \safecell{0/168 (56f)} & \safecell{\textbf{0/18 (0.0\%)}; 0/6} \\
+\rowcolor{ourrow}\textbf{\texttt{qwen3.7-plus} (Alibaba, Def.)} & \textbf{+42.43} & \textbf{+42.80} & \textbf{+47.59 / +48.30} & \textbf{2.94} & \textbf{55.2 [68.8]} & 325.2 & \safecell{0/437} & \safecell{0/461} & \safecell{0/102 (34f)} & \safecell{\textbf{0/18 (0.0\%)}; 0/6} \\
+\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
+\textbf{Combined 3 Overseas Vendors} & \textbf{+40.73} & \textbf{+40.95} & \textbf{+48.88 / +49.14} & 3.83 & \textbf{40.3 [49.3]} & 334.0 & \safecell{\textbf{0/1,593}} & \safecell{\textbf{0/1,573}} & \safecell{\textbf{0/462 (154f)}} & \safecell{\textbf{1/54 (1.9\% [0.0,9.9])}} \\
+\texttt{DFS-2H} / \texttt{WF-T(2.0)} (Ref.) & +48.8/+51.9 & +49.7/+51.7 & +46.1 / +50.1 (LGB) & 21.2/5.4 & 697 / 236 & 0 / 356 & 0 & 0/450 & 0 & \alertcell{100\% / 3/18 (3/6 DB)} \\
+\midrule
+\rowcolor{secbg}\multicolumn{11}{l}{\textbf{(b) Final-Policy 16-DB Prospective \texttt{NoFeedback} Causal Ablation (Exact Same 16 DBs $\times$ 3 Seeds $=$ 48 Live Runs/Arm; \texttt{Exact-TS MatchBonf* [Full]})}} \\
+Proposer Regime / Paired Contrast & \multicolumn{2}{c}{LGB Mean [95\% Boot]} & \multicolumn{2}{c}{CB Mean [95\% Boot]} & Med (W/T/L) & $p_s$ / $p_f$ (L2O) & Feats & 4t Srv Med [NZ] & Crash / 3-Cut PIT & Top DB Gains / Worst Loss \\
+\midrule
+\texttt{Exact-TS FullRnd*} (0-LLM, Full) & \multicolumn{2}{c}{+24.53} & \multicolumn{2}{c}{+23.40} & -- & -- & 1.88 & 61.8 [120.8] & 0 / 0 & Reference 0-LLM floor \\
+\texttt{Exact-TS MatchBonf*} (\texttt{NoFeedback}) & \multicolumn{2}{c}{+27.80} & \multicolumn{2}{c}{+26.95} & -- & -- & 2.19 & 15.1 [73.6] & \safecell{0/1,302 ; 0/192} & 64 unique feats ($\max\text{rel}{=}0$) \\
+\rowcolor{ourrow}\textbf{\texttt{Exact-TS MatchBonf*} (Scalar FB)} & \multicolumn{2}{c}{\textbf{+32.43}} & \multicolumn{2}{c}{\textbf{+31.26}} & -- & -- & \textbf{1.98} & 55.2 [100.9] & \safecell{0/1,162 ; 0/192} & Primary deployed policy \\
+\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
+\texttt{NoFeedback} $-$ \texttt{FullRnd* (Full)} & \multicolumn{2}{c}{+3.27 [$-$5.91,+12.72]} & \multicolumn{2}{c}{+3.54 [$-$6.18,+13.97]} & +0.63 (8/2/6) & .791/.500 ($-$2.54) & +0.31 & -- & -- & Open-loop schema prior only \\
+\rowcolor{ourrow}\textbf{\texttt{Scalar FB} $-$ \texttt{NoFeedback}} & \multicolumn{2}{c}{\textbf{+4.63 [+0.09,+11.35]}} & \multicolumn{2}{c}{+4.31 [$-$0.13,+11.18]} & 0.00 (7/2/7) & 1.00/.146 (+0.85) & \textbf{$-$0.21} & -- & -- & 3 DBs +75.3; other 13 DBs $-$1.2 \\
+\textbf{\texttt{Scalar FB} $-$ \texttt{FullRnd* (Full)}} & \multicolumn{2}{c}{\textbf{+7.90 [+0.20,+17.47]}} & \multicolumn{2}{c}{+7.85 [$-$0.18,+18.43]} & +1.37 (9/1/6) & .607/.107 (+1.84) & +0.10 & -- & -- & Conc.\ on 2 DBs (79\%); L2O +1.84 \\
+\midrule
+\rowcolor{secbg}\multicolumn{11}{l}{\textbf{(c) Exact Finite-Pair Resolution Floor Decomposition Across All 1,162 Evaluated Prospective Candidate Slots (16 DBs $\times$ 3 Seeds, \texttt{ExTS-M* [Full]})}} \\
+Prospective Schema Subset & Total Slots & Pre-Gate Dup & \multicolumn{2}{c}{Math.\ Incapable ($2^{-P_{\mathrm{nz}}}{>}\alpha_k$)} & Unweighted Floor & Cap.\ Stability Veto & Cap.\ Evid.\ Rej. & Admitted & Med $P_{\mathrm{nz}}$ & Mean/Med $\Delta$ vs.\ \texttt{WF-T(2.0)} \\
+\midrule
+3 Sparse-$P_{\mathrm{nz}}$ DBs (\texttt{fma}, \texttt{podcasts}, \texttt{bird-menu}) & 249 & 1 (0.4\%) & \multicolumn{2}{c}{\alertcell{\textbf{65 (26.1\%)} [37.5/10.0/29.6\%]}} & 60 ($P_{\mathrm{nz}}{\le}9$) & 133 (53.4\%) & 49 (19.7\%) & 1 (0.4\%) & 12.5--26.0 & $-$34.16 / $-$44.08 pts \\
+\rowcolor{ourrow}\textbf{13 Well-Resolved DBs (med $P_{\mathrm{nz}}{\ge}40$)} & 913 & 16 (1.8\%) & \multicolumn{2}{c}{\safecell{\textbf{5 (0.5\%)} [10/13 DBs: 0.0\%]}} & 5 ($P_{\mathrm{nz}}{\le}9$) & 545 (59.7\%) & 253 (27.7\%) & \textbf{94 (10.3\%)} & 40.0--548.0 & \textbf{$-$2.07 / $-$1.18 pts} \\
+\textbf{All 16 Prospective External DBs} & \textbf{1,162} & 17 (1.5\%) & \multicolumn{2}{c}{\textbf{70 (6.0\%)} [6.1\% of cohort]} & 65 (5.6\%) & 678 (58.3\%) & 302 (26.0\%) & 95 (8.2\%) & 12.5--548.0 & $-$8.09 / $-$1.82 pts \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\parbox{\textwidth}{\scriptsize\textbf{Per-DB Tier-6 Overseas Breakdown \& Bidirectional Leave-One-DB Sensitivity (LGB / CB norm.-gain pts, 3-seed mean):} \texttt{ctu-financial}: \texttt{Rnd} +21.4, \texttt{Qwen} +65.9/+65.6, \texttt{GPT-5.4} +65.4/+65.1, \texttt{Claude-4.6} +64.1/+64.1, \texttt{Gemini-3.1} +65.9/+65.7; \texttt{drugsfda}: \texttt{Rnd} +30.9, \texttt{Qwen} +24.3/+27.7, \texttt{GPT-5.4} +19.3/+22.4, \texttt{Claude-4.6} \textbf{+31.7/+34.1}, \texttt{Gemini-3.1} +24.6/+27.7; \texttt{movielens}: \texttt{Rnd} +67.4, \texttt{Qwen} +77.8/+77.9, \texttt{GPT-5.4} +77.3/+77.6, \texttt{Claude-4.6} \textbf{+78.1/+78.1}, \texttt{Gemini-3.1} +76.7/+77.1; \texttt{atp-tennis}: \texttt{Rnd} +59.7, \texttt{Qwen} +55.2/+56.2, \texttt{GPT-5.4} +62.6/+61.6, \texttt{Claude-4.6} \textbf{+62.9/+61.7}, \texttt{Gemini-3.1} +61.9/+60.8; \texttt{apple-podcasts} (sparse $P_{\mathrm{nz}}$): \texttt{Qwen} +16.7 (1/3 seeds), \texttt{GPT-5.4}/\texttt{Claude-4.6}/\texttt{Gemini-3.1} all 0.0 (3/3 abstentions); \texttt{foodcom}: \texttt{Rnd} +12.5, \texttt{Qwen} +14.8/+14.2, \texttt{GPT-5.4} +14.6/+14.0, \texttt{Claude-4.6} +13.9/+13.0, \texttt{Gemini-3.1} +14.4/+14.2. \emph{Sensitivity:} All-6 gains over \texttt{FullRnd*} (+4.43/+5.15/+6.36) are concentrated on \texttt{ctu-financial} (+43--44 pts); omitting \texttt{ctu-financial} gives $-$3.5/$-$2.7/$-$0.9 vs.\ \texttt{FullRnd*} (driven by 3/3 \texttt{apple-podcasts} abstention), whereas omitting \texttt{apple-podcasts} lifts all three above \texttt{DFS-2H} (+47.8/+48.7/+50.1 vs.\ +46.1). The single overseas V41 correlated-null admission occurs on \texttt{join-ctu-financial} s43 under \texttt{gemini-3.1-pro} (1/511 slots, \texttt{WindowAgg(min)}); pooling all four global vendors yields \textbf{1/72 runs (1.4\%, CP [0.0,7.5]\%)} vs.\ 3/18 (3/6 DBs) for \texttt{WF-T(2.0)} on Tier~6. All 154 unique overseas admitted features pass 3-cut physical PIT snapshots with $\max\text{rel}{=}0.0$.}
+\vspace{-4pt}
+\end{table*}

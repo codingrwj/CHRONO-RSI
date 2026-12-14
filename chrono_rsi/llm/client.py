@@ -1,4 +1,4 @@
-"""Cached OpenAI-compatible LLM API client with JSON extraction and token usage tracking."""
+"""Cached OpenAI-compatible Bailian / DashScope API client with JSON extraction and cost tracking."""
 
 from __future__ import annotations
 
@@ -13,31 +13,34 @@ from typing import Any, Dict, List, Optional
 from openai import OpenAI
 
 
-DEFAULT_BASE_URL = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
+DEFAULT_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 
 
-class LLMClient:
-    """Thread-safe disk-cached OpenAI-compatible LLM client."""
+class BailianLLMClient:
+    """Thread-safe disk-cached LLM client for DashScope/Bailian models."""
 
     def __init__(
         self,
         model: str = "qwen3.7-plus",
         api_key: Optional[str] = None,
-        base_url: Optional[str] = None,
+        base_url: str = DEFAULT_BASE_URL,
         cache_dir: Optional[str | Path] = None,
         enable_thinking: bool = False,
         temperature: float = 0.4,
         max_tokens: int = 2400,
     ):
         self.model = model
-        self.api_key = api_key or os.environ.get("OPENAI_API_KEY", "") or os.environ.get("DASHSCOPE_API_KEY", "")
+        self.api_key = api_key or os.environ.get("DASHSCOPE_API_KEY", "") or os.environ.get("OPENAI_API_KEY", "")
         if not self.api_key:
-            raise ValueError("OPENAI_API_KEY must be set via argument or environment variable.")
-        self.base_url = base_url or os.environ.get("OPENAI_BASE_URL", DEFAULT_BASE_URL)
+            raise ValueError("API key must be set via argument, DASHSCOPE_API_KEY, or OPENAI_API_KEY.")
+        self.base_url = base_url
         self.enable_thinking = enable_thinking
         self.temperature = temperature
+        # Auto-expand max_tokens for reasoning/thinking models so internal CoT never truncates JSON!
         m_low = model.lower()
-        is_reasoning = any(tok in m_low for tok in ("deepseek", "kimi", "glm-5", "r1", "qwq", "o3", "o4"))
+        is_reasoning = any(
+            tok in m_low for tok in ("deepseek", "kimi", "glm-5", "r1", "qwq", "gemini-3", "gemini-2.5", "o1", "o3", "o4")
+        )
         self.max_tokens = max(max_tokens, 8192) if is_reasoning else max_tokens
 
         self.client = OpenAI(api_key=self.api_key, base_url=self.base_url, timeout=150.0)
@@ -89,15 +92,21 @@ class LLMClient:
             t0 = time.time()
             try:
                 extra_body: Dict[str, Any] = {}
-                if "qwen3" in self.model.lower():
+                if "qwen3" in self.model.lower() and "dashscope" in self.base_url.lower():
                     extra_body["enable_thinking"] = self.enable_thinking
-                resp = self.client.chat.completions.create(
-                    model=self.model,
-                    messages=messages,
-                    temperature=temp,
-                    max_tokens=mtok,
-                    extra_body=extra_body if extra_body else None,
-                )
+                req_kwargs: Dict[str, Any] = {
+                    "model": self.model,
+                    "messages": messages,
+                    "temperature": temp,
+                    "max_tokens": mtok,
+                }
+                if extra_body:
+                    req_kwargs["extra_body"] = extra_body
+                if "dashscope" in self.base_url.lower():
+                    req_kwargs["extra_headers"] = {
+                        "X-DashScope-DataInspection": '{"input": "disable", "output": "disable"}'
+                    }
+                resp = self.client.chat.completions.create(**req_kwargs)
                 content = resp.choices[0].message.content or ""
                 latency = time.time() - t0
                 usage = getattr(resp, "usage", None)
@@ -126,7 +135,7 @@ class LLMClient:
             except Exception as exc:
                 last_err = exc
                 time.sleep(min(2.0 * attempt, 8.0))
-        raise RuntimeError(f"LLM API call failed after 4 attempts: {last_err!r}")
+        raise RuntimeError(f"Bailian API call failed after 4 attempts: {last_err!r}")
 
     def chat_json(
         self,
@@ -142,6 +151,7 @@ class LLMClient:
 def extract_json(text: str) -> Any:
     """Robustly extract a JSON object or array from an LLM response (stripping <think> CoT blocks)."""
     cleaned = re.sub(r"<think>[\s\S]*?</think>", "", text, flags=re.IGNORECASE).strip()
+    # Strip markdown fences if present
     fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", cleaned, re.IGNORECASE)
     if fence:
         cleaned = fence.group(1).strip()
@@ -149,6 +159,7 @@ def extract_json(text: str) -> Any:
         return json.loads(cleaned)
     except Exception:
         pass
+    # Fallback: locate outermost {...} or [...]
     for start_ch, end_ch in (("{", "}"), ("[", "]")):
         s = cleaned.find(start_ch)
         e = cleaned.rfind(end_ch)
@@ -158,7 +169,3 @@ def extract_json(text: str) -> Any:
             except Exception:
                 pass
     raise ValueError(f"Could not parse JSON from LLM output: {text[:400]}")
-
-
-# Backward-compatible alias
-BailianLLMClient = LLMClient

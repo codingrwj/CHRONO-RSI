@@ -1,0 +1,46 @@
+\begin{table*}[t]
+\centering
+\caption{\textbf{V43 Resolution-Floor Verification, Actionable Causal Round-1 Pilot Router \& Matched-Stream Veto Cost Decomposition (Zero API Calls, All 16 Prospective External DBs $+$ Out-of-Sample Tier~5)}: \textbf{(a)} Exact per-slot weighted vs.\ unweighted step-1 feasibility cross-tab at $P_{\mathrm{nz}}\in\{\le 8, 9, 10, 11, \ge 12\}$ across all 1,145 cohort-tested prospective slots (45 runs at $M{=}36$, 3 at $M{=}12$), confirming the unweighted floor at $P_{\mathrm{nz}}\le 9$ ($2^{-9}{=}0.00195 > 0.000998$) and MDL-weighted floor at $P_{\mathrm{nz}}\le 10$ (5 slots at $P_{\mathrm{nz}}{=}10$ blocked strictly by $\alpha_k \in [0.00086,0.00090] < 2^{-10}$); \textbf{(b)} End-to-end causal Round-1 Pilot Router (\texttt{Pilot-R1}: execute Round~1 of \texttt{ExTS-M*} on $\mathcal{E}_1$, inspect strictly $\tilde{P}_{\mathrm{nz}}^{(1)} = \mathrm{med}_{c \in \mathrm{R1}}(P_{\mathrm{nz}})$, and route $\tilde{P}_{\mathrm{nz}}^{(1)} < \theta_{\mathrm{R1}}$ to PIT-compiled \texttt{WF-T(4.0)} or \texttt{Fix4}, charging exact Round-1 wall-clock overhead); \textbf{(c)} Matched-stream veto cost decomposition re-evaluating 3-seed LGB/CB utility and Row-/V41 Correlated-Null hits on the \emph{exact same} 48 logged \texttt{ExTS-M*} candidate streams (1,162 utility slots $+$ 48 row-null $+$ 48 corr.-null streams).}
+\label{tab:app_v43_pilot_and_veto}
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{0.86}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\toprule
+\rowcolor{secbg}\multicolumn{11}{l}{\textbf{(a) Exact Finite-Pair Resolution Floor Cross-Tab Across All 1,145 Cohort-Tested Prospective Slots (17 Pre-Gate Dups Excluded; $1{,}145+17=1{,}162$)}} \\
+Active-Pair Bin $P_{\mathrm{nz}}$ & Cohort Slots & Min Orbit $2^{-P_{\mathrm{nz}}}$ & Unw.\ Cutoff $\alpha/(M H_M)$ & Logged $\alpha_k$ Range & Unw.\ Incapable & MDL-Wtd.\ Incapable & Admitted & $M$ Values & \multicolumn{2}{l}{Exact Feasibility Conclusion} \\
+\midrule
+$P_{\mathrm{nz}} \le 8$ & 59 & $\ge 0.003906$ & 0.000998 & [0.000840, 0.000906] & \alertcell{59 (100\%)} & \alertcell{59 (100\%)} & 0 & \{36\} & \multicolumn{2}{l}{Mathematically incapable (both)} \\
+$P_{\mathrm{nz}} = 9$ & 6 & 0.001953 & 0.000998 & [0.000857, 0.000906] & \alertcell{6 (100\%)} & \alertcell{6 (100\%)} & 0 & \{36\} & \multicolumn{2}{l}{Exact unweighted floor ($2^{-9}>0.000998$)} \\
+\rowcolor{ourrow}$P_{\mathrm{nz}} = 10$ & 5 & 0.000977 & 0.000998 & [0.000864, 0.000901] & \safecell{0 (0\%)} & \warncell{5 (100\%)} & 0 & \{36\} & \multicolumn{2}{l}{Unw.\ feasible; MDL-weighted floor ($+5$)} \\
+$P_{\mathrm{nz}} = 11$ & 8 & 0.000488 & 0.000998 & [0.000843, 0.000906] & \safecell{0 (0\%)} & \safecell{0 (0\%)} & 0 & \{36\} & \multicolumn{2}{l}{Feasible (both); fails rank/stability} \\
+$P_{\mathrm{nz}} \ge 12$ & 1,067 & $\le 0.000244$ & 0.000998--0.004028 & [0.000785, 0.003656] & \safecell{0 (0\%)} & \safecell{0 (0\%)} & \textbf{95} & \{12, 36\} & \multicolumn{2}{l}{All 95 admissions occur at $P_{\mathrm{nz}} \ge 12$} \\
+\arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
+\textbf{Total Cohort-Tested} & \textbf{1,145} & -- & -- & -- & \textbf{65 (5.7\%)} & \textbf{70 (6.1\%)} & \textbf{95 (8.3\%)} & \{12, 36\} & \multicolumn{2}{l}{65/1,162 (5.6\%) unw.; 70/1,162 (6.0\%) wtd.} \\
+\midrule
+\rowcolor{secbg}\multicolumn{11}{l}{\textbf{(b) Actionable Causal Round-1 Pilot Router (\texttt{Pilot-R1}: $\tilde{P}_{\mathrm{nz}}^{(1)} < \theta_{\mathrm{R1}}$ on $\mathcal{E}_1$ Routes to Fallback; Includes Exact Round-1 Pilot Wall-Clock Cost)}} \\
+Router Policy (16 Prosp.\ DBs, 48r) & Routed (/48r; DBs) & LGB Mean (Med) & CB Mean & $\Delta$ vs.\ \texttt{M*} [95\% CI] & $\Delta$ vs.\ \texttt{WF2} [95\% CI] & Feats & 4t Srv Med/Mean & Paired vs.\ \texttt{WF2} & Disc.\ (+Pilot) & Row / Corr-Null (/48r; /16 DB) \\
+\midrule
+Always \texttt{ExTS-M* (Full)} (Ref.) & 0/48 (0) & +32.43 (+24.97) & +31.26 & Ref. & $-$8.09 [$-$17.41,$-$0.58] & 1.98 & 55 / 303\,ms & $-$62.9\,ms (11/13) & 349s & \safecell{0/48 (0/16)} / \safecell{0/48 (0/16)} \\
+\texttt{Pilot-R1(20)} $\to$ \texttt{WF-T(4.0)} & 5/48 (2) & +35.99 (+33.78) & +35.08 & +3.56 [0.00,+10.67] & $-$4.53 [$-$11.03,+0.69] & 2.35 & 78 / 311\,ms & $-$67.7\,ms (12/14) & 335s & \safecell{0/48 (0/16)} / \safecell{0/48 (0/16)} \\
+\texttt{Pilot-R1(25)} $\to$ \texttt{WF-T(4.0)} & 6/48 (3) & +37.25 (+39.38) & +36.23 & +4.82 [0.00,+13.20] & $-$3.27 [$-$7.49,+0.78] & 2.38 & 78 / 312\,ms & $-$67.7\,ms (12/14) & 334s & \safecell{0/48 (0/16)} / \safecell{0/48 (0/16)} \\
+\rowcolor{ourrow}\textbf{\texttt{Pilot-R1(30)} $\to$ \texttt{WF-T(4.0)} (Def.)} & \textbf{9/48 (3)} & \textbf{+38.67 (+44.35)} & \textbf{+37.59} & \textbf{+6.25 [0.00,+15.18]} & \textbf{$-$1.84 [$-$4.90,+1.34]} & \textbf{2.42} & \textbf{84 / 313\,ms} & \textbf{$-$67.7\,ms (12/14)} & \textbf{330s} & \safecell{\textbf{0/48 (0/16)}} / \safecell{\textbf{0/48 (0/16)}} \\
+\texttt{Pilot-R1(30)} $\to$ \texttt{DFS-Fix4} & 9/48 (3) & +38.60 (+44.35) & +37.90 & +6.17 [0.00,+15.05] & $-$1.92 [$-$5.00,+1.29] & 2.71 & 101 / 367\,ms & $-$62.9\,ms (12/15) & 303s & \warncell{3/48 (1/16)} / \safecell{0/48 (0/16)} \\
+\texttt{Pilot-R1(35/40)} $\to$ \texttt{WF-T(4.0)} & 10/48 (4) & +38.67 (+44.35) & +37.59 & +6.25 [0.00,+15.18] & $-$1.84 [$-$4.90,+1.34] & 2.42 & 84 / 313\,ms & $-$67.7\,ms (12/14) & 331s & 1/48 (1/16) / \safecell{0/48 (0/16)} \\
+Always \texttt{WF-T(4.0)} / \texttt{WF-T(2.0)} & 48/48 (16) & +38.56 / +40.52 & +38.38 / +40.31 & +6.14 / +8.09 & $-$1.96 / Ref. & 3.40 / 4.88 & 71 / 172\,ms & Ref. & 290s / 430s & 1/16 / 4/16 ; \alertcell{4/16 / 9/16} \\
+\midrule
+\rowcolor{secbg}\multicolumn{11}{l}{\textbf{(c) Matched-Stream Veto Cost Decomposition on Identical Logged \texttt{ExTS-M*} Candidate Streams (48 Utility $+$ 48 Row-Null $+$ 48 Corr.-Null Runs)}} \\
+Stream-Matched Gate Relaxation & All-16 LGB (Med) & All-16 CB & 3 Sparse DBs LGB & 13 Resolved DBs LGB & $\Delta$ vs.\ \texttt{Full} [95\% CI] & Feats (Chg.\ r) & Row-Null (/48r; /16 DB) & Corr-Null (/48r; /16 DB) & \multicolumn{2}{l}{Mechanistic Attribution} \\
+\midrule
+\rowcolor{ourrow}\textbf{\texttt{Full ExTS-M*} (Primary)} & +32.43 (+24.97) & +31.26 & +5.55 & \textbf{+38.63} & Ref. & \textbf{1.98} (0r) & \safecell{\textbf{0/48 ; 0/16}} & \safecell{\textbf{0/48 ; 0/16}} & \multicolumn{2}{l}{Exact $\alpha_k$ + fold-stability veto} \\
+\texttt{NoStab-MatchBonf*} (Drop Stab.) & +32.45 (+24.97) & +31.30 & +5.51 & +38.66 & +0.02 [$-$0.02,+0.07] & 2.10 (3r) & \safecell{0/48 ; 0/16} & 1/48 ; 1/16 & \multicolumn{2}{l}{672/678 unstable slots fail $\alpha_k$} \\
+\texttt{Unw-NoStab} (Drop MDL $+$ Stab.) & +32.45 (+24.97) & +31.30 & +5.51 & +38.66 & +0.02 [$-$0.02,+0.07] & 2.10 (3r) & \safecell{0/48 ; 0/16} & 1/48 ; 1/16 & \multicolumn{2}{l}{Zero extra admissions vs.\ \texttt{NoStab}} \\
+\texttt{NomP05 + Stab} ($p{\le}0.05$, Keep Stab.) & +37.79 (+47.57) & +39.54 & \textbf{+37.87} & +37.78 ($-$0.85) & +5.36 [$-$4.02,+15.15] & 4.88 (44r) & \alertcell{25/48 ; 13/16} & \alertcell{31/48 ; 14/16} & \multicolumn{2}{l}{Recovers sparse; hurts \texttt{iowa} ($-$101)} \\
+\texttt{NomP05 + NoStab} ($p{\le}0.05$ Only) & +38.18 (+47.65) & +40.47 & +38.40 & +38.13 ($-$0.50) & +5.75 [$-$3.94,+15.82] & 5.88 (48r) & \alertcell{26/48 ; 13/16} & \alertcell{36/48 ; 16/16} & \multicolumn{2}{l}{Total null breakdown (16/16 DBs)} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\parbox{\textwidth}{\scriptsize\textbf{Provenance, Tier-5 Check \& Fixed-Stream Scope:} Threshold $\theta_{\mathrm{R1}}{=}30$ ($3\times$ MDL floor) and \texttt{WF-T(4.0)} fallback were chosen after inspecting the 16-DB suite and evaluated retrospectively on logged runs using strictly Round-1 $\tilde{P}_{\mathrm{nz}}^{(1)}$ on $\mathcal{E}_1$ (Thm.~\ref{thm:ebh} does not cover runs routed to \texttt{WF-T(4.0)}). On Tier~5 (5 DBs, Table~\ref{tab:app_v37_tier5}), \texttt{Pilot-R1(30)} routes 2/3 sparse seeds of \texttt{retailrocket} ($\tilde{P}_{\mathrm{nz}}^{(1)} \in \{37.0,19.5,24.5\}$) and keeps the other four ($\ge 174$) on \texttt{ExTS-M*}, lifting \texttt{retailrocket} +15.2$\to$+34.4 and Tier-5 +25.12$\to$+28.95 (vs.\ +29.05 \texttt{WF2}) at \textbf{0/15 (0/5 DBs)} row-nulls (vs.\ 2/5 \texttt{WF2}); \texttt{oulad} (+25.7 vs.\ +83.6 \texttt{DFS-2H}, $\ge 754$) remains an unresolved gap outside sparse $P_{\mathrm{nz}}$. On the 16 prospective DBs, \texttt{Pilot-R1(30)} routes 9/9 runs of \{\texttt{fma}, \texttt{bird-menu}, \texttt{podcasts}\} ($\le 28.0$) and 0/39 of the other 13 DBs ($\ge 31.0$); all 48 V41 corr.-null runs stayed $\ge 35.5$ on \texttt{ExTS-M*} (0/48, not exercising the fallback on corr.-nulls), while on row-nulls only \texttt{bird-menu} (0) routed to \texttt{WF4} (0/3). Panel (c) evaluates gate relaxations strictly on \emph{fixed logged streams} (live reruns could alter subsequent proposals): stability/MDL vetoes cost +0.02\,pts (672/678 unstable slots fail $\alpha_k$), while $p{\le}0.05$ recovers sparse DBs (+32.3\,pts) only by crashing \texttt{iowa} s42 ($-$101.4; $-$0.85 on 13 resolved DBs) and raising corr.-nulls to 14/16 DBs.}
+\vspace{-6pt}
+\end{table*}

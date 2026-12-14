@@ -12,11 +12,12 @@
 Deployment Policy (16-DB, Full, 48r/arm) & LGB Mean (Med) & CB Mean & Feats (Abst.) & Row-Nulls (/48r ; /16 DB) & Corr-Nulls (/48r ; /16 DB) & 4t Srv Med [NZ] / Mean / p90 & Disc. \\
 \midrule
 \rowcolor{ourrow}\textbf{\texttt{Exact-TS MatchBonf*} (Primary)} & \textbf{+32.43 (+24.97)} & \textbf{+31.26} & \textbf{1.98 (12/48)} & \safecell{\textbf{0/48 ; 0/16} [0,20.6]} & \safecell{\textbf{0/48 ; 0/16} [0,20.6]} & \textbf{55 [101] / 303 / 1063} & 349s \\
-\texttt{Exact-TS FullRnd*} (Match, 0-LLM) & +24.53 (+20.56) & +23.40 & 1.88 (12/48) & \safecell{0/48 ; 0/16 [0,20.6]} & n/a & 62 [121] / 476 / 1127 & 149s \\
+\rowcolor{ourrow}\textbf{\texttt{Pilot-R1(30)} $\to$ \texttt{WF4} (Causal R1)} & \textbf{+38.67 (+44.35)} & \textbf{+37.59} & \textbf{2.42 (7/48)} & \safecell{\textbf{0/48 ; 0/16} [0,20.6]} & \safecell{\textbf{0/48 ; 0/16} [0,20.6]} & \textbf{84 [94] / 313 / 1063} & \textbf{330s} \\
+\texttt{Exact-TS FullRnd*} (Match, 0-LLM) & +24.53 (+20.56) & +23.40 & 1.88 (12/48) & \safecell{0/48 ; 0/16 [0,20.6]} & \safecell{0/48 ; 0/16 [0,20.6]} & 62 [121] / 476 / 1127 & 149s \\
 \texttt{Live Simple-WF-T} ($\tau{=}4.0$, Full) & +38.56 (+48.92) & +38.38 & 3.40 (10/48) & 2/48 ; 1/16 & \warncell{4/48 ; 4/16} & 71 [93] / 312 / 892 & 290s \\
 \arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
 \rowcolor{ourrow}\textbf{\texttt{Exact-TS Def.\ e-BH*} (Online FDR)} & +32.65 (+24.57) & +32.20 & 3.04 (13/48) & \safecell{\textbf{0/48 ; 0/16} [0,20.6]} & \safecell{\textbf{0/48 ; 0/16} [0,20.6]} & 51 [82] / 458 / 1039 & 184s \\
-\texttt{Exact-TS FullRnd*} (Def., 0-LLM) & +28.89 (+25.31) & +28.16 & 3.23 (12/48) & 1/48 ; 1/16 & n/a & 61 [104] / 488 / 967 & 59s \\
+\texttt{Exact-TS FullRnd*} (Def., 0-LLM) & +28.89 (+25.31) & +28.16 & 3.23 (12/48) & 1/48 ; 1/16 & \safecell{0/48 ; 0/16 [0,20.6]} & 61 [104] / 488 / 967 & 59s \\
 \texttt{Live Simple-WF-T} ($\tau{=}2.0$, Full) & +40.52 (+49.25) & +40.31 & 4.88 (4/48) & \warncell{7/48 ; 4/16} & \alertcell{\textbf{11/48 ; 9/16}} & 172 [196] / 654 / 2236 & 430s \\
 \arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
 \texttt{DFS-TopK-Fix4} ($k{=}4$, Static) & +38.91 (+45.58) & +39.33 & 4.00 (0/48) & 100\% (by design) & 100\% (static) & 144 [144] / 350 / 845 & 10s \\
@@ -25,9 +26,10 @@ Deployment Policy (16-DB, Full, 48r/arm) & LGB Mean (Med) & CB Mean & Feats (Abs
 \rowcolor{secbg}\multicolumn{8}{l}{\textbf{(b) Paired 16-DB \texttt{Full} Contrasts (Utility in Points of Normalized Gain; Matched-Seed Common-NZ DB Serving $\Delta$) $+$ Prespecified Tier~5}} \\
 Paired Contrast (Population) & LGB $\Delta$ Mean [95\% Boot] & Med (W/T/L) & $p_s$ / $p_f$ (L2O) & CB $\Delta$ [95\% Boot] & Null McNem.\ (Row/Corr) & \multicolumn{2}{l}{Paired Common-NZ DB Srv $\Delta$ (Med / Mean / Faster)} \\
 \midrule
-\rowcolor{ourrow}\textbf{\texttt{ExTS-M*} $-$ \texttt{FullRnd*}} (16 DB) & \textbf{+7.90 [+0.20,+17.47]} & +1.37 (9/1/6) & .607/.107 (+1.84) & +7.85 [$-$0.18,+18.43] & 0v0 (1.00) / n/a & \multicolumn{2}{l}{12/16 DBs (33r): \textbf{$-$10.2 / $-$234.3\,ms} (9/12)} \\
+\rowcolor{ourrow}\textbf{\texttt{ExTS-M*} $-$ \texttt{FullRnd*}} (16 DB) & \textbf{+7.90 [+0.20,+17.47]} & +1.37 (9/1/6) & .607/.107 (+1.84) & +7.85 [$-$0.18,+18.43] & 0v0 (1.00) / 0v0 (1.00) & \multicolumn{2}{l}{12/16 DBs (33r): \textbf{$-$10.2 / $-$234.3\,ms} (9/12)} \\
 \texttt{ExTS-M*} $-$ \texttt{WF-T(4.0)} (16 DB) & $-$6.14 [$-$15.55,+1.37] & $-$0.01 (7/1/8) & 1.00/.261 ($-$8.63) & $-$7.12 [$-$16.36,$-$0.30] & 0v1 (1.00) / 0v4 (.125) & \multicolumn{2}{l}{13/16 DBs (33r): \textbf{$-$16.2 / $-$9.1\,ms} (7/13)} \\
 \rowcolor{ourrow}\textbf{\texttt{ExTS-M*} $-$ \texttt{WF-T(2.0)}} (16 DB) & $-$8.09 [$-$17.41,$-$0.58] & $-$1.82 (5/0/11) & .210/.079 ($-$10.4) & $-$9.06 [$-$18.42,$-$1.63] & 0v4 (.125) / \textbf{0v9 (.0039)} & \multicolumn{2}{l}{13/16 DBs (35r): \textbf{$-$62.9 / $-$410.2\,ms} (\textbf{2.03$\times$, 11/13})} \\
+\rowcolor{ourrow}\textbf{\texttt{Pilot-R1(30)} $-$ \texttt{WF-T(2.0)}} (16 DB) & \textbf{$-$1.84 [$-$4.90,+1.34]} & $-$1.15 (6/0/10) & .454/.306 ($-$3.30) & $-$2.72 [$-$6.15,$-$0.16] & 0v4 (.125) / \textbf{0v9 (.0039)} & \multicolumn{2}{l}{14/16 DBs (40r): \textbf{$-$67.7 / $-$384.5\,ms} (\textbf{1.84$\times$, 12/14})} \\
 \texttt{ExTS-Def*} $-$ \texttt{WF-T(2.0)} (16 DB) & $-$7.87 [$-$17.05,$-$0.42] & $-$1.25 (3/1/12) & .035/.106 ($-$10.0) & $-$8.11 [$-$17.44,$-$0.76] & 0v4 (.125) / \textbf{0v9 (.0039)} & \multicolumn{2}{l}{13/16 DBs (35r): \textbf{$-$89.1 / $-$221.1\,ms} (\textbf{2.50$\times$, 11/13})} \\
 \arrayrulecolor{black!20}\midrule\arrayrulecolor{black}
 \alertcell{\textbf{Prespec.\ Tier~5 (5 DBs, vs.\ \texttt{DFS})}} & \alertcell{\textbf{$-$16.25 pts (FAIL $-$5)}} & $-$0.70 (2/0/3) & 1.00/.375 (n/a) & $-$15.68 (26.0 vs.\ 41.7) & 0/5 vs.\ 2/5 \texttt{WF2} & \multicolumn{2}{l}{12.4$\times$ comp.\ (2.3 vs.\ 29f); s42 med 99 vs.\ 174 \texttt{WF2}/2760 \texttt{DFS}} \\
